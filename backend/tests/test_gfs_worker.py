@@ -69,7 +69,7 @@ async def test_day_is_atomic_and_older_redeliveries_cannot_replace_it(monkeypatc
     async with engine.connect() as connection:
         transaction = await connection.begin()
         try:
-            async with AsyncSession(bind=connection, join_transaction_mode="create_savepoint") as db:
+            async with AsyncSession(bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
                 site = Site(name="GFS worker test", latitude=45, longitude=8, altitude=100,
                             lat_gfs=45, lon_gfs=8)
                 db.add(site)
