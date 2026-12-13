@@ -24,6 +24,13 @@ FORECAST_CHART_V1_URI = "ui://parra-glideator/forecast-chart-v1.html"
 FORECAST_CHART_URI = "ui://parra-glideator/forecast-chart-v2.html"
 SEASONALITY_CHART_URI = "ui://parra-glideator/seasonality-chart-v1.html"
 FORECAST_MAP_URI = "ui://parra-glideator/forecast-map-v1.html"
+TRIP_COMPARISON_URI = "ui://parra-glideator/trip-comparison-v1.html"
+MAP_RESOURCE_META = {
+    "ui": {
+        "prefersBorder": True,
+        "csp": {"resourceDomains": ["https://tile.openstreetmap.org"]},
+    },
+}
 CHART_RESOURCE_META = {"ui": {"prefersBorder": True, "csp": {}}}
 MONTH_NAMES = (
     "January", "February", "March", "April", "May", "June",
@@ -147,12 +154,7 @@ def seasonality_chart_resource() -> str:
     name="forecast-map",
     title="Parra-Glideator forecast map",
     mime_type="text/html;profile=mcp-app",
-    meta={
-        "ui": {
-            "prefersBorder": True,
-            "csp": {"resourceDomains": ["https://tile.openstreetmap.org"]},
-        },
-    },
+    meta=MAP_RESOURCE_META,
 )
 def forecast_map_resource() -> str:
     return Path(__file__).with_name("mcp_ui").joinpath("forecast_map_v1.html").read_text(encoding="utf-8")
@@ -495,7 +497,22 @@ async def get_site_takeoffs_and_landings(site_id: int) -> List[schemas.Spot]:
     return adapter.validate_python(spots_models)
 
 
-@mcp.tool(title="Plan a paragliding trip", annotations=READ_ONLY_ANNOTATIONS)
+@mcp.resource(
+    TRIP_COMPARISON_URI,
+    name="trip-comparison",
+    title="Parra-Glideator trip comparison",
+    mime_type="text/html;profile=mcp-app",
+    meta=MAP_RESOURCE_META,
+)
+def trip_comparison_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("trip_comparison_v1.html").read_text(encoding="utf-8")
+
+
+@mcp.tool(
+    title="Plan a paragliding trip",
+    annotations=READ_ONLY_ANNOTATIONS,
+    meta={"ui": {"resourceUri": TRIP_COMPARISON_URI}},
+)
 @track_mcp_tool("plan_trip")
 async def plan_trip(
     start_date: str,
@@ -512,6 +529,8 @@ async def plan_trip(
 ) -> schemas.TripPlanResponse:
     """Use this when the user wants to compare or rank paragliding sites for specific dates.
 
+    The interactive comparison shows the first five returned sites on a map and lets the user
+    choose up to five from this page to compare daily estimates, sources, coverage and distance.
     Combines forecast-derived flight/XC potential for near-term dates with historical fallback data
     and ranks matching sites by mean probability over available days. Flag partial coverage
     when comparing sites. Unavailable days have null probability and sites without data are omitted.

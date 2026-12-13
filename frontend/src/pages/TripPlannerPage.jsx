@@ -4,6 +4,7 @@ import { Alert, Box, Button, ButtonGroup, Paper, Snackbar, Typography } from '@m
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import TripPlannerControls from '../components/TripPlannerControls';
+import TripComparison from '../components/TripComparison';
 import SiteList from '../components/SiteList';
 import PlannerMapView from '../components/PlannerMapView';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -136,6 +137,7 @@ const TripPlannerPage = () => {
   const [userLocation, setUserLocation] = useState(null);
   const [locationRequested, setLocationRequested] = useState(false);
   const [queryInput, setQueryInput] = useState(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [snackbarMessage, setSnackbarMessage] = useState(null);
 
@@ -231,6 +233,7 @@ const TripPlannerPage = () => {
   const querySignature = useMemo(() => JSON.stringify(queryInput), [queryInput]);
 
   useEffect(() => {
+    setCompareOpen(false);
     setVisibleCount(PAGE_SIZE);
   }, [querySignature]);
 
@@ -518,6 +521,24 @@ const TripPlannerPage = () => {
                       </ButtonGroup>
                     </Box>
                   )}
+                </Box>
+              )}
+
+              {sites.length > 0 && queryInput && (
+                <Box sx={{ mb: 2 }}>
+                  <Button
+                    variant="outlined"
+                    aria-expanded={compareOpen}
+                    onClick={() => setCompareOpen(open => !open)}
+                  >
+                    {compareOpen ? 'Hide comparison' : 'Compare sites'}
+                  </Button>
+                  <TripComparison
+                    key={querySignature}
+                    active={compareOpen}
+                    sites={sortedSites}
+                    metric={queryInput.metric}
+                  />
                 </Box>
               )}
 

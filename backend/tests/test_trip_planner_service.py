@@ -207,6 +207,7 @@ async def test_missing_days_are_distinct_from_zero_and_empty_sites_are_omitted(m
     monkeypatch.setattr(crud, "get_all_flight_stats", AsyncMock(return_value=stats))
 
     result = await plan_trip_service(object(), start, end, metric="XC50", limit=2)
+    assert result.metric == "XC50"
     assert result.total_count == 2
     assert not result.has_more
     partial, zero = result.sites

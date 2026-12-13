@@ -96,7 +96,7 @@ async def plan_trip_service(
     all_sites = await crud.get_sites(db, skip=0, limit=1000)  # Get all sites with coordinates
 
     if not all_sites:
-        return schemas.TripPlanResponse(sites=[], total_count=0, has_more=False)
+        return schemas.TripPlanResponse(metric=metric, sites=[], total_count=0, has_more=False)
 
     # --- 2. Pre-process Data into Lookup Maps ---
 
@@ -192,6 +192,7 @@ async def plan_trip_service(
     has_more = end_idx < total_count
     
     return schemas.TripPlanResponse(
+        metric=metric,
         sites=paginated_sites,
         total_count=total_count,
         has_more=has_more

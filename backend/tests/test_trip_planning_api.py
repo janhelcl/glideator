@@ -35,6 +35,7 @@ async def test_plan_trip_rejects_reversed_date_range(monkeypatch):
 @pytest.mark.asyncio
 async def test_plan_trip_forwards_filters_and_pagination(monkeypatch):
     service_response = {
+        "metric": "XC20",
         "sites": [
             {
                 "site_name": "Rana",
