@@ -1,7 +1,7 @@
 """Run with the deployed worker wheels and dependencies installed."""
 
 from datetime import datetime, timedelta
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from sqlalchemy import select
@@ -70,9 +70,12 @@ async def test_day_is_atomic_and_older_redeliveries_cannot_replace_it(monkeypatc
         transaction = await connection.begin()
         try:
             async with AsyncSession(bind=connection, join_transaction_mode="create_savepoint") as db:
-                db.add(Site(name="GFS worker test", latitude=45, longitude=8, altitude=100,
-                            lat_gfs=45, lon_gfs=8))
+                site = Site(name="GFS worker test", latitude=45, longitude=8, altitude=100,
+                            lat_gfs=45, lon_gfs=8)
+                db.add(site)
                 await db.commit()
+                # Only this site belongs to the single-cell grid in batch().
+                monkeypatch.setattr(forecast.crud, "get_sites", AsyncMock(return_value=[site]))
                 assert await forecast.process_forecasts(db, batch(cycle)) == cycle
                 assert await forecast.process_forecasts(db, batch(cycle - timedelta(hours=6))) is None
 
