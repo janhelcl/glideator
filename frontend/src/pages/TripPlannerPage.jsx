@@ -162,7 +162,7 @@ const TripPlannerPage = () => {
   }, [profile, plannerState.distance]);
 
   useEffect(() => {
-    if (userLocation || locationRequested) return;
+    if (plannerState.distance.enabled || userLocation || locationRequested) return;
 
     setLocationRequested(true);
     if (!navigator.geolocation) return;
@@ -177,7 +177,7 @@ const TripPlannerPage = () => {
       () => {},
       { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 },
     );
-  }, [locationRequested, userLocation]);
+  }, [plannerState.distance.enabled, locationRequested, userLocation]);
 
   useEffect(() => {
     const newParams = new URLSearchParams();
@@ -491,7 +491,7 @@ const TripPlannerPage = () => {
                           </Button>
                           <Button
                             variant={sortBy === 'distance' ? 'contained' : 'outlined'}
-                            onClick={() => (userLocation ? handleSortChange('distance') : requestLocation())}
+                            onClick={() => (queryInput?.location ? handleSortChange('distance') : requestLocation())}
                           >
                             Closest
                           </Button>
@@ -511,7 +511,7 @@ const TripPlannerPage = () => {
                         </Button>
                         <Button
                           variant={sortBy === 'distance' ? 'contained' : 'outlined'}
-                          onClick={() => (userLocation ? handleSortChange('distance') : requestLocation())}
+                          onClick={() => (queryInput?.location ? handleSortChange('distance') : requestLocation())}
                         >
                           Closest
                         </Button>

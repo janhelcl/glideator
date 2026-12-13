@@ -214,10 +214,7 @@ describe('TripPlannerPage', () => {
     expect(planTrip).not.toHaveBeenCalled();
   });
 
-  it('uses the saved home location even when device coordinates are available', async () => {
-    navigator.geolocation.getCurrentPosition.mockImplementation(success => {
-      success({ coords: { latitude: 48, longitude: 11 } });
-    });
+  it('filters and sorts from home without requesting device coordinates', async () => {
     const startDate = dateString(1);
     const endDate = dateString(3);
     planTrip.mockResolvedValue(makePage([makeSite(1)]));
@@ -248,6 +245,8 @@ describe('TripPlannerPage', () => {
     expect(call[8]).toEqual(['alps', 'official']);
     expect(call[9].signal).toBeDefined();
     expect(await screen.findByText('Site 1')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('Closest')[0]);
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it('requests the next offset, appends results, and can collapse them again', async () => {
