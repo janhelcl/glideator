@@ -92,7 +92,7 @@ jobs:
         run: npm run test:coverage
 
       - name: Check the shared MCP widget bundles
-        run: npm run check:mcp-forecast && npm run check:mcp-seasonality && npm run check:mcp-map
+        run: npm run check:mcp-forecast && npm run check:mcp-seasonality && npm run check:mcp-map && npm run check:mcp-trip
 
       - name: Build frontend
         run: npm run build

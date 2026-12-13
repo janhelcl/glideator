@@ -31,7 +31,7 @@ Every tool is read-only and accesses Parra-Glideator data without creating, upda
 | `get_site_predictions` | Return forecast-derived XC-activity probabilities | `true` | `false` | `false` |
 | `show_site_forecast_chart` | Show those probabilities with date and XC threshold controls | `true` | `false` | `false` |
 | `get_site_takeoffs_and_landings` | Return stored launch/landing metadata | `true` | `false` | `false` |
-| `plan_trip` | Rank sites for dates and optional travel constraints | `true` | `false` | `false` |
+| `plan_trip` | Rank sites for dates and optional travel constraints and compare up to five | `true` | `false` | `false` |
 
 `get_site_resources` returns URLs already stored in the Glideator database. It does not browse, mutate, or send data to those external sites, so `openWorldHint` is `false`.
 
@@ -172,7 +172,15 @@ The Season tab and seasonality widget share `frontend/src/components/seasonality
 
 **Fixture/data:** No login. Choose a Saturday within the current forecast horizon. Verify OpenStreetMap tiles and attribution, zoom, and the optional fullscreen control in ChatGPT on web and Android. When tiles fail to load, site markers and the Glideator link remain available.
 
-The map widget shares the website's Leaflet marker renderer in `frontend/src/components/forecastMapMarkers.js`. After editing the renderer or widget sources, run `npm run build:mcp-map` in `frontend` and commit the regenerated HTML. Rebuild all three widgets after changing `frontend/mcp-ui/chartHost.js`.
+The map widget shares the website's Leaflet marker renderer in `frontend/src/components/forecastMapMarkers.js`. After editing the renderer or widget sources, run `npm run build:mcp-map` in `frontend` and commit the regenerated HTML.
+
+### Positive 10 — compare trip destinations
+
+Ask “Starting in Munich, which sites within 250 km have the strongest XC50 signal for the next three days? Show ten options so I can compare them.”
+
+Verify that `plan_trip` returns the ranked sites and selected metric. In ChatGPT, check that the first five results appear in the table and on the numbered map. Under **Choose sites**, deselect one and select the sixth. Check that the columns and markers update together. Verify that missing days reduce coverage and measured zeroes still count. Clients without widget support receive the same ranked data.
+
+The website and ChatGPT share `frontend/src/components/TripComparison.jsx`. After editing the component, its styles or widget sources, run `npm run build:mcp-trip` in `frontend` and commit `backend/app/mcp_ui/trip_comparison_v1.html`. Rebuild all four widgets after changing `frontend/mcp-ui/chartHost.js`.
 
 ## Required negative review test cases
 
@@ -244,7 +252,7 @@ The public submission itself must submit the MCP server through the OpenAI plugi
 - [ ] Backend MCP changes deployed
 - [ ] Frontend legal/support pages deployed
 - [ ] `https://www.parra-glideator.com/mcp` connects from ChatGPT Developer mode
-- [ ] Tool scan shows all eleven tools and the three UI resources used by tools
+- [ ] Tool scan shows all eleven tools and the four UI resources used by tools
 - [ ] Every tool shows `readOnlyHint=true`
 - [ ] Every tool shows `destructiveHint=false`
 - [ ] Every tool shows `openWorldHint=false`

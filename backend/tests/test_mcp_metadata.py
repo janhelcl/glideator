@@ -13,6 +13,7 @@ from app.mcp import (
     FORECAST_CHART_V1_URI,
     FORECAST_MAP_URI,
     SEASONALITY_CHART_URI,
+    TRIP_COMPARISON_URI,
     _normalize_site_name,
     _serialize_site_info,
     get_site_seasonal_stats,
@@ -262,3 +263,34 @@ async def test_plan_trip_exposes_constrained_xc_metric_schema():
         "XC90",
         "XC100",
     ]
+
+
+@pytest.mark.asyncio
+async def test_plan_trip_supplies_comparison_widget_with_ranked_data(monkeypatch):
+    from app.services import trip_planner_service
+
+    tools = {tool.name: tool for tool in await mcp.list_tools()}
+    assert tools["plan_trip"].meta["ui"]["resourceUri"] == TRIP_COMPARISON_URI
+    resource, = await mcp.read_resource(TRIP_COMPARISON_URI)
+    assert resource.mime_type == "text/html;profile=mcp-app"
+    assert resource.meta["ui"]["csp"] == {"resourceDomains": ["https://tile.openstreetmap.org"]}
+    assert 'id="comparison"' in resource.content
+    assert "ui/notifications/tool-result" in resource.content
+
+    plan = schemas.TripPlanResponse(
+        metric="XC50", total_count=1, has_more=False,
+        sites=[schemas.SiteSuggestion(
+            site_id=1, site_name="Raná", latitude=50.4, longitude=13.8, altitude=457,
+            average_flyability=0, distance_km=0,
+            daily_probabilities=[
+                schemas.DailyProbability(date="2030-01-02", probability=0, source="forecast"),
+                schemas.DailyProbability(date="2030-01-03", probability=None, source="unavailable"),
+            ],
+        )],
+    )
+    monkeypatch.setattr(trip_planner_service, "plan_trip_service", AsyncMock(return_value=plan))
+    monkeypatch.setattr(mcp_analytics, "_record_mcp_tool_event", AsyncMock())
+    _, structured = await mcp.call_tool("plan_trip", {
+        "start_date": "2030-01-02", "end_date": "2030-01-03", "metric": "XC50",
+    })
+    assert structured == plan.model_dump(mode="json")

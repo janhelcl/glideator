@@ -6,16 +6,18 @@ const [chart, ...options] = process.argv.slice(2);
 const targets = {
   forecast: { source: 'forecast_chart', target: 'forecast_chart_v2.html' },
   seasonality: { source: 'seasonality_chart', target: 'seasonality_chart_v1.html' },
+  trip: { source: 'trip_comparison', target: 'trip_comparison_v1.html' },
   map: { source: 'forecast_map', target: 'forecast_map_v1.html' },
 };
 if (!Object.hasOwn(targets, chart)) {
-  throw new Error('Specify forecast, seasonality, or map to build an MCP widget.');
+  throw new Error('Specify forecast, seasonality, map, or trip to build an MCP widget.');
 }
 const widget = targets[chart];
 const template = new URL(`../mcp-ui/${widget.source}.html`, import.meta.url);
 const target = new URL(`../../backend/app/mcp_ui/${widget.target}`, import.meta.url);
 const bundle = await build({
   configFile: false,
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   publicDir: false,
   build: {
     write: false,

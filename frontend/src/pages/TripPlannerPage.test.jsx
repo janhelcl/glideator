@@ -356,3 +356,51 @@ describe('TripPlannerPage', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Trip comparison', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {}
+      disconnect() {}
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('compares five loaded sites, preserves swaps and resets with new filters', async () => {
+    const daily = [
+      { date: dateString(1), probability: 0, source: 'forecast' },
+      { date: dateString(2), probability: 0.6, source: 'historical' },
+      { date: dateString(3), probability: null, source: 'unavailable' },
+    ];
+    planTrip.mockResolvedValue(makePage(Array.from({ length: 6 }, (_, index) => makeSite(index + 1, {
+      daily_probabilities: daily,
+      average_flyability: 0.3,
+      distance_km: index,
+    }))));
+    renderPlanner(`?startDate=${dateString(1)}&endDate=${dateString(3)}&metric=XC20`);
+    fireEvent.click(await screen.findByText('Compare sites'));
+    expect(screen.getByRole('columnheader', { name: 'XC20' })).toBeVisible();
+    expect(screen.getAllByText('2/3 days')).toHaveLength(5);
+    expect(screen.getAllByText('30%')).toHaveLength(5);
+    expect(screen.getAllByText('0%')).toHaveLength(5);
+    expect(screen.getAllByText('Forecast')).toHaveLength(5);
+    expect(screen.getAllByText('Monthly history')).toHaveLength(5);
+    expect(screen.getAllByText('Unavailable')).toHaveLength(5);
+    expect(screen.getByText('0 km')).toBeVisible();
+    fireEvent.click(screen.getByText('Choose sites (5/5)'));
+    expect(screen.getByLabelText('Site 6')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Site 1'));
+    fireEvent.click(screen.getByLabelText('Site 6'));
+    fireEvent.click(screen.getByText('Hide comparison'));
+    fireEvent.click(screen.getByText('Compare sites'));
+    expect(screen.getByRole('columnheader', { name: /Site 6/ })).toBeVisible();
+    expect(screen.queryByRole('columnheader', { name: /Site 1/ })).toBeNull();
+    expect(screen.getByTitle('Site 6')).toHaveClass('trip-pin');
+    expect(planTrip).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText('Apply filters'));
+    fireEvent.click(await screen.findByText('Compare sites'));
+    expect(screen.getByRole('columnheader', { name: 'XC50' })).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: /Site 1/ })).toBeVisible();
+  });
+});

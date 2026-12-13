@@ -212,6 +212,7 @@ class SiteSuggestion(BaseModel):
     distance_km: Optional[float] = Field(default=None, description="Distance from user location in kilometers")
 
 class TripPlanResponse(BaseModel):
+    metric: XcMetric
     sites: List[SiteSuggestion]
     total_count: int
     has_more: bool
