@@ -216,27 +216,6 @@ async def get_predictions(db: AsyncSession, site_id: int, query_date: Optional[d
     result = await db.execute(query)
     return result.scalars().all()
 
-async def create_prediction(db: AsyncSession, prediction: schemas.PredictionCreate):
-    db_prediction = models.Prediction(**prediction.model_dump())
-    db.add(db_prediction)
-    await db.commit()
-    await db.refresh(db_prediction)
-    return db_prediction
-
-async def get_latest_gfs_forecast(db: AsyncSession) -> Optional[datetime]:
-    """
-    Retrieves the latest gfs_forecast_at timestamp from predictions.
-    """
-    result = await db.execute(select(func.max(models.Prediction.gfs_forecast_at)))
-    return result.scalar_one_or_none()
-
-async def create_forecast(db: AsyncSession, forecast: schemas.ForecastCreate):
-    db_forecast = models.Forecast(**forecast.model_dump())
-    db.add(db_forecast)
-    await db.commit()
-    await db.refresh(db_forecast)
-    return db_forecast
-
 async def get_forecasts_by_date(db: AsyncSession, query_date: date) -> List[models.Forecast]:
     result = await db.execute(select(models.Forecast).filter(models.Forecast.date == query_date))
     return result.scalars().all()
@@ -248,10 +227,6 @@ async def get_forecast(db: AsyncSession, query_date: date, lat_gfs: float, lon_g
         models.Forecast.lon_gfs == lon_gfs
     ))
     return result.scalar_one_or_none()
-
-async def delete_forecasts_by_date(db: AsyncSession, query_date: date):
-    await db.execute(delete(models.Forecast).where(models.Forecast.date == query_date))
-    await db.commit()
 
 async def get_sites_with_predictions(db: AsyncSession, skip: int = 0, limit: int = 100):
     result = await db.execute(select(models.Site).offset(skip).limit(limit))

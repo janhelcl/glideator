@@ -15,7 +15,7 @@ from gfs import fetch
 )
 def test_grib_files_are_removed(tmp_path, monkeypatch, failure, expected_error):
     monkeypatch.setattr(fetch.tempfile, "tempdir", str(tmp_path))
-    monkeypatch.setattr(fetch.requests, "get", lambda url: SimpleNamespace(content=b"GRIB"))
+    monkeypatch.setattr(fetch.requests, "get", lambda url, **kwargs: SimpleNamespace(content=b"GRIB", raise_for_status=lambda: None))
     monkeypatch.setattr(fetch, "get_col_map", lambda source: {"gust": "gust_speed_ms"})
     monkeypatch.setattr(fetch, "get_col_order", lambda: ["gust_speed_ms"])
     closed_datasets = []
@@ -47,3 +47,11 @@ def test_grib_files_are_removed(tmp_path, monkeypatch, failure, expected_error):
 
     assert len(closed_datasets) == (0 if failure == "decode" else 1)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_http_error_page_is_not_decoded_as_grib(monkeypatch):
+    monkeypatch.setattr(fetch.requests, "get", lambda *args, **kwargs: SimpleNamespace(
+        content=b"<html>not ready</html>", raise_for_status=lambda: None,
+    ))
+    with pytest.raises(ValueError, match="Expected GRIB"):
+        fetch.get_gfs_data(datetime(2026, 11, 17), 0, 9, [50.0], [14.0], source="grib")

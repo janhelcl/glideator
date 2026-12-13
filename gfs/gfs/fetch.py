@@ -174,7 +174,10 @@ def _download_grib_data(date, run, delta, lat_gfs, lon_gfs):
     try:
         with tempfile.TemporaryDirectory() as temp_dir, ExitStack() as datasets:
             temp_file_path = Path(temp_dir) / "forecast.grib2"
-            response = requests.get(url)
+            response = requests.get(url, timeout=(10, 90))
+            response.raise_for_status()
+            if not response.content.startswith(b"GRIB"):
+                raise ValueError(f"Expected GRIB data for {date}, run {run}, lead {delta}")
             temp_file_path.write_bytes(response.content)
             logger.debug(f"Downloaded GRIB data to temporary file: {temp_file_path}")
 
