@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 from datetime import date
 
 from .. import schemas, crud
-from ..database import AsyncSessionLocal
+from ..database import get_db
 from ..services import site_search
 
 router = APIRouter(
@@ -15,10 +15,6 @@ router = APIRouter(
     tags=["sites"],
     responses={404: {"description": "Not found"}},
 )
-
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
 
 @router.get("/list", response_model=List[schemas.SiteListItem])
 async def read_site_list(db: AsyncSession = Depends(get_db)):

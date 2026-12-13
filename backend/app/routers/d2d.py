@@ -4,17 +4,13 @@ from typing import Optional
 from datetime import date
 
 from .. import schemas, crud
-from ..database import AsyncSessionLocal
+from ..database import get_db
 
 router = APIRouter(
     prefix="/d2d",
     tags=["date-to-date"],
     responses={404: {"description": "Not found"}},
 )
-
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
 
 
 @router.get("/similar-days/{site_id}/{forecast_date}", response_model=schemas.SimilarDaysResponse)

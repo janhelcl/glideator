@@ -217,7 +217,7 @@ async def get_predictions(db: AsyncSession, site_id: int, query_date: Optional[d
     return result.scalars().all()
 
 async def create_prediction(db: AsyncSession, prediction: schemas.PredictionCreate):
-    db_prediction = models.Prediction(**prediction.dict())
+    db_prediction = models.Prediction(**prediction.model_dump())
     db.add(db_prediction)
     await db.commit()
     await db.refresh(db_prediction)
@@ -231,7 +231,7 @@ async def get_latest_gfs_forecast(db: AsyncSession) -> Optional[datetime]:
     return result.scalar_one_or_none()
 
 async def create_forecast(db: AsyncSession, forecast: schemas.ForecastCreate):
-    db_forecast = models.Forecast(**forecast.dict())
+    db_forecast = models.Forecast(**forecast.model_dump())
     db.add(db_forecast)
     await db.commit()
     await db.refresh(db_forecast)
@@ -327,7 +327,7 @@ async def get_flight_stats(db: AsyncSession, site_id: int, month: int):
     return result.scalar_one_or_none()
 
 async def create_flight_stats(db: AsyncSession, flight_stats: schemas.FlightStatsCreate):
-    db_flight_stats = models.FlightStats(**flight_stats.dict())
+    db_flight_stats = models.FlightStats(**flight_stats.model_dump())
     db.add(db_flight_stats)
     await db.commit()
     await db.refresh(db_flight_stats)
@@ -335,7 +335,7 @@ async def create_flight_stats(db: AsyncSession, flight_stats: schemas.FlightStat
 
 def create_flight_stats_sync(db, flight_stats: schemas.FlightStatsCreate):
     """Synchronous version for data loading during startup"""
-    db_flight_stats = models.FlightStats(**flight_stats.dict())
+    db_flight_stats = models.FlightStats(**flight_stats.model_dump())
     db.add(db_flight_stats)
     db.commit()
     db.refresh(db_flight_stats)
@@ -356,7 +356,7 @@ async def get_spots_by_site_id(db: AsyncSession, site_id: int):
     return result.scalars().all()
 
 async def create_spot(db: AsyncSession, spot: schemas.SpotCreate):
-    db_spot = models.Spot(**spot.dict())
+    db_spot = models.Spot(**spot.model_dump())
     db.add(db_spot)
     await db.commit()
     await db.refresh(db_spot)
@@ -364,14 +364,14 @@ async def create_spot(db: AsyncSession, spot: schemas.SpotCreate):
 
 def create_spot_sync(db, spot: schemas.SpotCreate):
     """Synchronous version for data loading during startup"""
-    db_spot = models.Spot(**spot.dict())
+    db_spot = models.Spot(**spot.model_dump())
     db.add(db_spot)
     db.commit()
     db.refresh(db_spot)
     return db_spot
 
 async def create_site_info(db: AsyncSession, site_info: schemas.SiteInfoCreate):
-    db_site_info = models.SiteInfo(**site_info.dict())
+    db_site_info = models.SiteInfo(**site_info.model_dump())
     db.add(db_site_info)
     await db.commit()
     await db.refresh(db_site_info)
@@ -379,7 +379,7 @@ async def create_site_info(db: AsyncSession, site_info: schemas.SiteInfoCreate):
 
 def create_site_info_sync(db, site_info: schemas.SiteInfoCreate):
     """Synchronous version for data loading during startup"""
-    db_site_info = models.SiteInfo(**site_info.dict())
+    db_site_info = models.SiteInfo(**site_info.model_dump())
     db.add(db_site_info)
     db.commit()
     db.refresh(db_site_info)
@@ -525,7 +525,7 @@ async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteReso
                 """
             ).bindparams(bindparam("cids", expanding=True))
         )
-        meteo_result = await db.execute(mete_stmt, {"cids": candidate_ids})
+        meteo_result = await db.execute(meteo_stmt, {"cids": candidate_ids})
         meteostation_urls = _dedupe_urls_preserve_order(
             [dict(r) for r in meteo_result.mappings().all()], "meteostation_url"
         )
@@ -545,7 +545,7 @@ async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteReso
 
 
 async def create_site(db: AsyncSession, site: schemas.SiteBase):
-    db_site = models.Site(**site.dict())
+    db_site = models.Site(**site.model_dump())
     db.add(db_site)
     await db.commit()
     await db.refresh(db_site)
@@ -553,7 +553,7 @@ async def create_site(db: AsyncSession, site: schemas.SiteBase):
 
 def create_site_sync(db, site: schemas.SiteBase):
     """Synchronous version for data loading during startup"""
-    db_site = models.Site(**site.dict())
+    db_site = models.Site(**site.model_dump())
     db.add(db_site)
     db.commit()
     db.refresh(db_site)
@@ -965,7 +965,7 @@ async def create_similar_date(db: AsyncSession, similar_date: schemas.SimilarDat
     """
     from sqlalchemy.dialects.postgresql import insert
     
-    data = similar_date.dict()
+    data = similar_date.model_dump()
     stmt = insert(models.SimilarDate).values(**data)
     
     # Build update dict using excluded references

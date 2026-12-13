@@ -231,6 +231,6 @@ NotifiedForecast (state tracking)
 | Tests | `backend/tests/test_notifications.py` |
 | **Frontend** | |
 | Notification context | `frontend/src/context/NotificationContext.jsx` |
-| Missed notifications UI | `frontend/src/components/MissedNotificationsBanner.jsx` |
+| Missed notifications UI | `frontend/src/components/NotificationDropdown.jsx` |
 | Notification manager | `frontend/src/components/NotificationManager.jsx` |
 | API functions | `frontend/src/api.jsx` |

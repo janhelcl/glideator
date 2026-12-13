@@ -7,7 +7,7 @@ import logging
 from celery import Celery, chain
 from .database import AsyncSessionLocal
 from .crud import get_latest_gfs_forecast, delete_similar_dates_by_forecast_date, create_similar_date, cleanup_old_notified_forecasts
-from .services.forecast import process_forecasts, fetch_sites, WEATHER_FEATURES, SITE_FEATURES, DATE_FEATURES
+from .services.forecast import process_forecasts, fetch_sites
 from .services.d2d_similarity import (
     load_scaler,
     extract_features_from_forecast,
@@ -16,15 +16,13 @@ from .services.d2d_similarity import (
     reconstruct_forecast_from_unscaled_features,
 )
 from .services.notifications import evaluate_and_queue_notifications
-from .models import Prediction, Forecast, SimilarDate
+from .models import Prediction, Forecast
 from . import schemas
 import gfs.utils
 import gfs.fetch
-import net.preprocessing as preprocessing
 import json
 import pandas as pd
-import numpy as np
-from sqlalchemy import and_, select, delete
+from sqlalchemy import delete
 from celery.schedules import crontab
 
 
@@ -175,7 +173,7 @@ async def _process_forecasts_async(forecasts):
         forecast_date = joined_forecasts['ref_time'].iloc[0].date()
         
         # Now process forecasts (this will save predictions and Forecast records)
-        result = await process_forecasts(db, forecasts)
+        await process_forecasts(db, forecasts)
         try:
             events = await evaluate_and_queue_notifications(db)
             if events:

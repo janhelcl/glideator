@@ -1,14 +1,6 @@
-import os
-import json
 import uuid
 import pytest
 from httpx import AsyncClient, ASGITransport
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("CORS_ALLOW_ORIGINS", "http://localhost:3000")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
-os.environ.setdefault("RATE_LIMIT_LOGIN_ATTEMPTS", "100")
-os.environ.setdefault("RATE_LIMIT_REGISTER_ATTEMPTS", "100")
 
 from app.main import app
 from app.database import AsyncSessionLocal
@@ -156,3 +148,15 @@ async def test_profiles_and_favorites():
         assert site_id not in r.json()
 
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", ["/auth/me", "/users/me/favorites", "/admin/overview"])
+async def test_protected_endpoints_require_access_token_with_numeric_subject(endpoint):
+    from app.security import create_access_token, create_refresh_token
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        for token in (create_access_token("invalid"), create_refresh_token("7")):
+            response = await client.get(endpoint, headers={"Authorization": f"Bearer {token}"})
+            assert response.status_code == 401
+            assert response.json()["detail"] == "Invalid token"

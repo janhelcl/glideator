@@ -1,40 +1,24 @@
 from datetime import datetime
 from typing import Optional, List
 
-from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
-from ..database import AsyncSessionLocal
+from ..database import get_db
 from .. import crud, schemas
-from .auth import decode_token
+from ..dependencies import require_user_id
 
 
 router = APIRouter(prefix="/users/me/notifications", tags=["Notifications"])
 subscriptions_router = APIRouter(prefix="/users/me/push-subscriptions", tags=["Notifications"])
 
 
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
-
-
-def require_user_id(authorization: Optional[str]) -> int:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
-    token = authorization.split(" ", 1)[1]
-    payload = decode_token(token)
-    if not payload or "sub" not in payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    return int(payload["sub"])  # type: ignore[arg-type]
-
-
 @router.get("", response_model=List[schemas.NotificationOut])
 async def list_notifications(
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     notifications = await crud.list_user_notifications(db, user_id)
     return notifications
 
@@ -42,10 +26,9 @@ async def list_notifications(
 @router.post("", response_model=schemas.NotificationOut, status_code=status.HTTP_201_CREATED)
 async def create_notification(
     payload: schemas.NotificationCreate,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     site = await crud.get_site(db, payload.site_id)
     if not site:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Site not found")
@@ -60,10 +43,9 @@ async def create_notification(
 async def update_notification(
     notification_id: int,
     payload: schemas.NotificationUpdate,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     notification = await crud.get_user_notification(db, user_id, notification_id)
     if not notification:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found")
@@ -84,10 +66,9 @@ async def update_notification(
 @router.delete("/{notification_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_notification(
     notification_id: int,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     notification = await crud.get_user_notification(db, user_id, notification_id)
     if not notification:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found")
@@ -98,11 +79,10 @@ async def delete_notification(
 @router.get("/{notification_id}/events", response_model=List[schemas.NotificationEventOut])
 async def list_notification_events(
     notification_id: int,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
     limit: int = 20,
 ):
-    user_id = require_user_id(authorization)
     notification = await crud.get_user_notification(db, user_id, notification_id)
     if not notification:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found")
@@ -116,7 +96,7 @@ events_router = APIRouter(prefix="/users/me/notification-events", tags=["Notific
 
 @events_router.get("", response_model=List[schemas.NotificationEventOut])
 async def list_recent_events(
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
     since: Optional[datetime] = Query(default=None, description="Only return events after this ISO timestamp"),
     offset: int = Query(default=0, ge=0, description="Number of events to skip for pagination"),
@@ -126,17 +106,15 @@ async def list_recent_events(
     Get recent notification events for the current user across all their notifications.
     Used for catch-up when app opens after being offline, and for browsing notification history.
     """
-    user_id = require_user_id(authorization)
     events = await crud.list_recent_notification_events_for_user(db, user_id, since=since, offset=offset, limit=limit)
     return events
 
 
 @subscriptions_router.get("", response_model=List[schemas.PushSubscriptionOut])
 async def list_push_subscriptions(
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     subscriptions = await crud.list_push_subscriptions(db, user_id)
     return subscriptions
 
@@ -144,10 +122,9 @@ async def list_push_subscriptions(
 @subscriptions_router.post("", response_model=schemas.PushSubscriptionOut, status_code=status.HTTP_201_CREATED)
 async def register_push_subscription(
     payload: schemas.PushSubscriptionCreate,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     try:
         subscription = await crud.upsert_push_subscription(db, user_id, payload)
     except IntegrityError:
@@ -158,10 +135,9 @@ async def register_push_subscription(
 @subscriptions_router.delete("/{subscription_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def deactivate_push_subscription_endpoint(
     subscription_id: int,
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    user_id = require_user_id(authorization)
     subscription = await crud.deactivate_push_subscription(db, user_id, subscription_id)
     if not subscription:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subscription not found")
