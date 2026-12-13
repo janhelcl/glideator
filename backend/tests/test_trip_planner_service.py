@@ -192,3 +192,29 @@ def test_historical_probability_uses_selected_metric_and_month_length():
     assert get_flight_stats_attr_for_metric("XC50") == "avg_days_over_50"
     assert get_flight_stats_attr_for_metric("unknown") == "avg_days_over_0"
     assert get_historical_prob(stats, 2024, 2, "XC50") == 0.5
+
+
+@pytest.mark.asyncio
+async def test_missing_days_are_distinct_from_zero_and_empty_sites_are_omitted(monkeypatch):
+    start = datetime.date.today()
+    end = start + datetime.timedelta(days=2)
+    sites = [_site(i, str(i), 0, 0, 100) for i in range(3)]
+    predictions = [_prediction(1, start, 0.8), _prediction(1, end, 0.0)]
+    stats = _stats_for_range(2, start, end, "XC50", 0.0)
+    stats.append(SimpleNamespace(site_id=0, month=start.month, avg_days_over_50=None))
+    monkeypatch.setattr(crud, "get_sites", AsyncMock(return_value=sites))
+    monkeypatch.setattr(crud, "get_predictions_for_range", AsyncMock(return_value=predictions))
+    monkeypatch.setattr(crud, "get_all_flight_stats", AsyncMock(return_value=stats))
+
+    result = await plan_trip_service(object(), start, end, metric="XC50", limit=2)
+    assert result.total_count == 2
+    assert not result.has_more
+    partial, zero = result.sites
+    assert partial.site_id == 1
+    assert partial.average_flyability == 0.4
+    assert [(d.source, d.probability) for d in partial.daily_probabilities] == [
+        ("forecast", 0.8), ("unavailable", None), ("forecast", 0.0),
+    ]
+    assert zero.site_id == 2
+    assert zero.average_flyability == 0
+    assert all(day.source == "historical" for day in zero.daily_probabilities)

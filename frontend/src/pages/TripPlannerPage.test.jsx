@@ -207,7 +207,17 @@ describe('TripPlannerPage', () => {
     });
   });
 
-  it('restores URL filters and uses the saved home location', async () => {
+  it('waits for a location instead of running an unrestricted search', async () => {
+    renderPlanner('?distEnabled=true&distKm=120');
+    expect(await screen.findByText(/Choose a location/)).toBeInTheDocument();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)); });
+    expect(planTrip).not.toHaveBeenCalled();
+  });
+
+  it('uses the saved home location even when device coordinates are available', async () => {
+    navigator.geolocation.getCurrentPosition.mockImplementation(success => {
+      success({ coords: { latitude: 48, longitude: 11 } });
+    });
     const startDate = dateString(1);
     const endDate = dateString(3);
     planTrip.mockResolvedValue(makePage([makeSite(1)]));

@@ -104,9 +104,8 @@ const buildRequestInput = (state, userLocation) => {
   const dateError = validateDates(state.dates);
   if (dateError) return null;
 
-  const location = userLocation || (
-    state.distance.enabled && state.distance.coords ? state.distance.coords : null
-  );
+  const location = state.distance.enabled ? state.distance.coords : userLocation;
+  if (state.distance.enabled && !location) return null;
 
   return {
     startDate: formatDate(state.dates[0]),
@@ -116,7 +115,7 @@ const buildRequestInput = (state, userLocation) => {
       latitude: Number(location.latitude),
       longitude: Number(location.longitude),
     } : null,
-    maxDistanceKm: state.distance.enabled && state.distance.coords ? state.distance.km : null,
+    maxDistanceKm: state.distance.enabled ? state.distance.km : null,
     altitudeRange: state.altitude.enabled ? {
       min: state.altitude.min,
       max: state.altitude.max,
@@ -139,17 +138,18 @@ const TripPlannerPage = () => {
   const [queryInput, setQueryInput] = useState(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [snackbarMessage, setSnackbarMessage] = useState(null);
-  const initializedRef = useRef(false);
+
   const lastTrackedResultsRef = useRef(null);
 
   useEffect(() => {
-    if (initializedRef.current) return;
+    if (plannerState.distance.locationSource !== 'home' || plannerState.distance.coords) return;
+    if (profile?.home_lat == null || profile?.home_lon == null) return;
 
     const latitude = Number(profile?.home_lat);
     const longitude = Number(profile?.home_lon);
     const hasHomeLocation = Number.isFinite(latitude) && Number.isFinite(longitude);
 
-    if (searchParams.get('locSrc') === 'home' && hasHomeLocation) {
+    if (hasHomeLocation) {
       setPlannerState((previous) => ({
         ...previous,
         distance: {
@@ -159,8 +159,7 @@ const TripPlannerPage = () => {
       }));
     }
 
-    initializedRef.current = true;
-  }, [profile, searchParams]);
+  }, [profile, plannerState.distance]);
 
   useEffect(() => {
     if (userLocation || locationRequested) return;
@@ -255,7 +254,7 @@ const TripPlannerPage = () => {
       if (!lastPage?.has_more) return undefined;
       return pages.reduce((count, page) => count + (page.sites?.length || 0), 0);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: queryInput ? (previousData) => previousData : undefined,
   });
 
   const allSites = useMemo(
@@ -343,6 +342,11 @@ const TripPlannerPage = () => {
 
     const nextState = { ...plannerState, dates };
     const nextQueryInput = buildRequestInput(nextState, userLocation);
+
+    if (!nextQueryInput) {
+      setQueryInput(null);
+      return;
+    }
 
     trackEvent('trip_plan_submitted', {
       start_date: formatDate(dates[0]),
@@ -585,7 +589,9 @@ const TripPlannerPage = () => {
           {!loading && sites.length === 0 && !queryInput && (
             <Box sx={{ textAlign: 'center', py: 4 }}>
               <Typography variant="h6" color="text.secondary">
-                Select dates and click GO to find the best flying sites
+                {plannerState.distance.enabled && !plannerState.distance.coords
+                  ? 'Choose a location or turn off the distance filter to see sites.'
+                  : 'Select dates and click GO to find the best flying sites'}
               </Typography>
             </Box>
           )}

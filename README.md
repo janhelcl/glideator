@@ -23,6 +23,7 @@ The project is currently in **public beta** and available at [parra-glideator.co
 2. [Quick Start](#quick-start)
 3. [Key Components](#key-components)
 4. [Model Training Pipeline](#model-training-pipeline)
+5. [Roadmap](docs/roadmap.md)
 
 ---
 

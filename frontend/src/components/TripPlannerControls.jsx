@@ -277,7 +277,7 @@ const DistanceMetricControl = ({
 }) => {
   const [localDistance, setLocalDistance] = useState(distanceState.km);
   const locationSource = distanceState.locationSource || 'current';
-  const hasHomeLocation = homeLocation && homeLocation.latitude && homeLocation.longitude;
+  const hasHomeLocation = homeLocation != null;
 
   useEffect(() => {
     setLocalDistance(distanceState.km);
@@ -606,7 +606,7 @@ const TripPlannerControls = ({
 
   // Create home location object from profile
   const homeLocation = useMemo(() => {
-    if (profile?.home_lat && profile?.home_lon) {
+    if (profile?.home_lat != null && profile?.home_lon != null) {
       return { latitude: profile.home_lat, longitude: profile.home_lon };
     }
     return null;
