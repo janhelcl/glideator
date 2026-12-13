@@ -1,9 +1,8 @@
-import os
 import logging
 import pickle
 from pathlib import Path
 from typing import List, Tuple, Optional
-from datetime import date, datetime
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -14,14 +13,9 @@ from sklearn.metrics.pairwise import cosine_similarity
 from .. import models
 from ..services.forecast import (
     WEATHER_FEATURES,
-    SITE_FEATURES,
-    DATE_FEATURES,
     REFERENCES,
-    fetch_sites,
 )
-import net.preprocessing as preprocessing
 import gfs.fetch
-from gfs.constants import HPA_LVLS
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +162,6 @@ def reconstruct_forecast_from_unscaled_features(
         Dictionary with forecast_9, forecast_12, forecast_15 in Forecast JSON format
     """
     from ..services.forecast import forecast_to_dict
-    import gfs.fetch
     
     if references is None:
         references = REFERENCES

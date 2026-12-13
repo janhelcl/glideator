@@ -1,12 +1,7 @@
-import os
 from unittest.mock import ANY, AsyncMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("CORS_ALLOW_ORIGINS", "http://localhost:3000")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 
 from app.main import app
 from app.services import trip_planner_service

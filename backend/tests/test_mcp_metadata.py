@@ -1,11 +1,8 @@
-import os
 from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
 
 from app import crud, mcp_analytics, schemas
 from app.mcp import (

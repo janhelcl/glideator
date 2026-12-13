@@ -86,7 +86,6 @@ export const NotificationContext = createContext({
   checkForMissedEvents: async () => {},
   markEventAsRead: () => {},
   markAllEventsAsRead: () => {},
-  dismissMissedEvents: () => {},
 });
 
 export const NotificationProvider = ({ children }) => {
@@ -333,10 +332,6 @@ export const NotificationProvider = ({ children }) => {
     });
   }, [missedEvents]);
 
-  const dismissMissedEvents = useCallback(() => {
-    setMissedEvents([]);
-  }, []);
-
   // Check for missed events on app load and when app comes to foreground
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -380,7 +375,6 @@ export const NotificationProvider = ({ children }) => {
       checkForMissedEvents,
       markEventAsRead,
       markAllEventsAsRead,
-      dismissMissedEvents,
     }),
     [
       pushSupported,
@@ -403,7 +397,6 @@ export const NotificationProvider = ({ children }) => {
       checkForMissedEvents,
       markEventAsRead,
       markAllEventsAsRead,
-      dismissMissedEvents,
     ],
   );
 

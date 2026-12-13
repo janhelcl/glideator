@@ -1,10 +1,6 @@
-import os
 from types import SimpleNamespace
 
 import pytest
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 
 from app.routers import admin, admin_analytics
 

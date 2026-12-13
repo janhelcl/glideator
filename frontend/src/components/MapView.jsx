@@ -12,17 +12,9 @@ import LayersIcon from '@mui/icons-material/Layers';
 import debounce from 'lodash/debounce';
 import LoadingSpinner from './LoadingSpinner';
 import { getLightweightTileConfig, OPENSTREETMAP_ATTRIBUTION, OPENSTREETMAP_TILE_URL } from '../utils/mapTiles';
+import { parseMapCenter } from '../utils/mapLocation';
 import { getColor } from '../utils/colorUtils';
 import { createForecastMarkerIcon } from './forecastMapMarkers';
-
-// Fix default icon issues with Webpack
-delete L.Icon.Default.prototype._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png'),
-  iconUrl: require('leaflet/dist/images/marker-icon.png'),
-  shadowUrl: require('leaflet/dist/images/marker-shadow.png'),
-});
 
 // Component to handle map events and update shared state
 const MapEventHandler = ({ setMapState, updateUrlParams }) => {
@@ -164,11 +156,7 @@ const MapView = React.memo(({
   const [isPending, startTransition] = useTransition();
 
   // Get location and zoom from URL or use defaults
-  const initialCenter = useMemo(() => {
-    const lat = parseFloat(searchParams.get('lat'));
-    const lng = parseFloat(searchParams.get('lng'));
-    return (lat && lng) ? [lat, lng] : center;
-  }, [center, searchParams]);
+  const initialCenter = useMemo(() => parseMapCenter(searchParams) ?? center, [center, searchParams]);
 
   const initialZoom = useMemo(() => {
     const z = parseInt(searchParams.get('zoom'));
@@ -334,39 +322,37 @@ const MapView = React.memo(({
 
   const sliderValue = localSliderValue;
 
-  // Handle location click
+  // Leaflet needs a redraw after the viewport or tile layer changes on mobile.
+  const redrawTimer = useRef(null);
+  const scheduleRedraw = useCallback(() => {
+    const map = mapRef?.current;
+    if (!map) return;
+    clearTimeout(redrawTimer.current);
+    redrawTimer.current = setTimeout(() => {
+      if (map !== mapRef.current) return;
+      map.invalidateSize();
+      if ('ontouchstart' in window) {
+        for (const handler of [map.dragging, map.tap, map.touchZoom]) {
+          if (handler?.enabled()) {
+            handler.disable();
+            handler.enable();
+          }
+        }
+      }
+    }, 100);
+  }, [mapRef]);
+
+  useEffect(() => () => clearTimeout(redrawTimer.current), []);
+
   const handleLocationClick = () => {
-    if ("geolocation" in navigator && mapRef && mapRef.current) {
+    const map = mapRef?.current;
+    if ("geolocation" in navigator && map) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          if (map !== mapRef.current) return;
           const { latitude, longitude } = position.coords;
-          const currentZoom = mapRef.current?.getZoom() || zoom;
-          mapRef.current?.setView([latitude, longitude], currentZoom);
-          
-          // Fix for mobile: Force map to refresh after centering
-          setTimeout(() => {
-            if (mapRef.current) {
-              // Force map to recalculate its size and redraw
-              mapRef.current.invalidateSize();
-              
-              // Additional fix for mobile touch events
-              if ('ontouchstart' in window) {
-                // Temporarily disable and re-enable handlers to refresh them
-                mapRef.current.dragging.disable();
-                mapRef.current.dragging.enable();
-                
-                if (mapRef.current.tap) {
-                  mapRef.current.tap.disable();
-                  mapRef.current.tap.enable();
-                }
-                
-                if (mapRef.current.touchZoom) {
-                  mapRef.current.touchZoom.disable();
-                  mapRef.current.touchZoom.enable();
-                }
-              }
-            }
-          }, 100);
+          map.setView([latitude, longitude], map.getZoom() ?? zoom);
+          scheduleRedraw();
         },
         (error) => {
           console.error("Error getting location:", error);
@@ -395,46 +381,11 @@ const MapView = React.memo(({
       },
       { replace: true }
     );
-    
-    // If we have a map reference, manually update the tile layer
-    if (mapRef.current) {
-      // This is handled by the effect below
-    }
   };
 
-  // Effect to update tile layer when mapType changes
   useEffect(() => {
-    if (!isSmallMap && mapRef && mapRef.current) {
-      // The tile layers will be handled by the conditional rendering in the return
-      console.log('Map type changed to:', mapType);
-      
-      // Fix for mobile: Force map to refresh after type change
-      // Use setTimeout to ensure this runs after the rendering completes
-      setTimeout(() => {
-        if (mapRef.current) {
-          // Force map to recalculate its size and redraw
-          mapRef.current.invalidateSize();
-          
-          // Additional fix for mobile touch events
-          if ('ontouchstart' in window) {
-            // Temporarily disable and re-enable handlers to refresh them
-            mapRef.current.dragging.disable();
-            mapRef.current.dragging.enable();
-            
-            if (mapRef.current.tap) {
-              mapRef.current.tap.disable();
-              mapRef.current.tap.enable();
-            }
-            
-            if (mapRef.current.touchZoom) {
-              mapRef.current.touchZoom.disable();
-              mapRef.current.touchZoom.enable();
-            }
-          }
-        }
-      }, 100);
-    }
-  }, [mapType, isSmallMap, mapRef]);
+    if (!isSmallMap) scheduleRedraw();
+  }, [mapType, isSmallMap, scheduleRedraw]);
 
   // Add memory management for map instances, especially for lightweight maps
   useEffect(() => {
@@ -446,12 +397,10 @@ const MapView = React.memo(({
       // Use the captured map instance in the cleanup
 
       // If this is a small lightweight map, do extra cleanup
-      if (isSmallMap && lightweight && mapInstance) { // Use the captured mapInstance
-        console.log('Performing cleanup for lightweight map');
-
+      if (isSmallMap && lightweight && mapInstance) {
         try {
           // Force garbage collection of tiles
-          mapInstance.eachLayer(layer => { // Use the captured mapInstance
+          mapInstance.eachLayer(layer => {
             if (layer instanceof L.TileLayer) {
               // Reduce tile buffer to minimum
               layer.options.keepBuffer = 0;
@@ -469,19 +418,19 @@ const MapView = React.memo(({
           });
 
           // Remove event listeners
-          mapInstance.off(); // Use the captured mapInstance
+          mapInstance.off();
 
           // Clear any bounds
-          if (mapInstance._boundsCenterZoom) { // Use the captured mapInstance
+          if (mapInstance._boundsCenterZoom) {
             mapInstance._boundsCenterZoom = null;
           }
 
           // Additional cleanup for markers
-          if (mapInstance._layers) { // Use the captured mapInstance
+          if (mapInstance._layers) {
             Object.keys(mapInstance._layers).forEach(key => {
               const layer = mapInstance._layers[key];
               if (layer instanceof L.Marker) {
-                mapInstance.removeLayer(layer); // Use the captured mapInstance
+                mapInstance.removeLayer(layer);
               }
             });
           }

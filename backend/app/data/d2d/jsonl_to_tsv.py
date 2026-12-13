@@ -15,7 +15,6 @@ where features is a PostgreSQL array literal like {1.0,2.0,3.0}
 
 import sys
 import json
-from pathlib import Path
 
 
 def to_pg_array(values):

@@ -77,3 +77,32 @@ async def test_get_site_resources_from_json_file(monkeypatch, tmp_path):
     missing = await crud.get_site_resources(db, 100)
     assert missing.local_resources == []
     db.execute.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_validated_candidates_include_camera_and_station_urls():
+    run = MagicMock()
+    run.mappings.return_value.first.return_value = {"run_id": 17, "extracted_at": None}
+
+    def rows(*values):
+        result = MagicMock()
+        result.mappings.return_value.all.return_value = values
+        return result
+
+    db = AsyncMock()
+    camera = {"webcam_url": "https://example.org/cam"}
+    station = {"meteostation_url": "https://example.org/station"}
+    db.execute.side_effect = [
+        run,
+        rows({"candidate_id": 5, "url": "https://example.org"}),
+        rows(camera, camera),
+        rows(station, station),
+    ]
+
+    resources = await crud.get_site_resources(db, 42)
+
+    assert resources.webcam_urls == [resources.webcam_url] == [camera["webcam_url"]]
+    assert resources.meteostation_urls == [resources.meteostation_url] == [station["meteostation_url"]]
+    statement, params = db.execute.await_args.args
+    assert "meteostation_extractions" in str(statement)
+    assert params == {"cids": [5]}

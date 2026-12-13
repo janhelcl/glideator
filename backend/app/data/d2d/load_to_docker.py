@@ -10,9 +10,6 @@ from pathlib import Path
 
 def load_via_docker(jsonl_path, container_name="backend-postgres-1"):
     """Convert JSONL and pipe directly to Docker psql."""
-    # Import our converter
-    from jsonl_to_tsv import stream_convert
-    
     # Set up docker exec command
     docker_cmd = [
         "docker", "exec", "-i", container_name,

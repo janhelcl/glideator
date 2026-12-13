@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -10,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import crud, models
 from ..celery_client import celery
-from ..database import AsyncSessionLocal
-from ..security import decode_token, effective_role, is_admin_identity
+from ..database import get_db
+from ..dependencies import require_user_id
+from ..security import effective_role, is_admin_identity
 from .analytics import ProductEvent
 
 logger = logging.getLogger(__name__)
@@ -19,27 +20,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
-
-
 async def require_admin(
-    authorization: Optional[str] = Header(default=None),
+    user_id: int = Depends(require_user_id),
     db: AsyncSession = Depends(get_db),
 ) -> models.User:
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
-
-    payload = decode_token(authorization.split(" ", 1)[1])
-    if not payload or "sub" not in payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-
-    try:
-        user_id = int(payload["sub"])
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-
     user = await db.get(models.User, user_id)
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
