@@ -207,7 +207,14 @@ describe('TripPlannerPage', () => {
     });
   });
 
-  it('restores URL filters and uses the saved home location', async () => {
+  it('waits for a location instead of running an unrestricted search', async () => {
+    renderPlanner('?distEnabled=true&distKm=120');
+    expect(await screen.findByText(/Choose a location/)).toBeInTheDocument();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)); });
+    expect(planTrip).not.toHaveBeenCalled();
+  });
+
+  it('filters and sorts from home without requesting device coordinates', async () => {
     const startDate = dateString(1);
     const endDate = dateString(3);
     planTrip.mockResolvedValue(makePage([makeSite(1)]));
@@ -238,6 +245,8 @@ describe('TripPlannerPage', () => {
     expect(call[8]).toEqual(['alps', 'official']);
     expect(call[9].signal).toBeDefined();
     expect(await screen.findByText('Site 1')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('Closest')[0]);
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it('requests the next offset, appends results, and can collapse them again', async () => {

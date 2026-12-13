@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Json, Field, EmailStr, field_validator, ConfigDict
+from pydantic import BaseModel, Json, Field, EmailStr, field_validator, model_validator, ConfigDict
 from typing import List, Optional, Literal, Dict, Any
 from datetime import date, datetime
+import math
 import os
 
 from .security import normalize_email
@@ -162,6 +163,20 @@ class SiteTagCreate(SiteTagBase):
 class SiteTag(SiteTagBase):
     model_config = ConfigDict(from_attributes=True)
 
+def validate_trip_distance(latitude: Optional[float], longitude: Optional[float], radius: Optional[float]) -> None:
+    if (latitude is None) != (longitude is None):
+        raise ValueError("user_latitude and user_longitude must be supplied together")
+    if latitude is not None and not -90 <= latitude <= 90:
+        raise ValueError("user_latitude must be between -90 and 90")
+    if longitude is not None and not -180 <= longitude <= 180:
+        raise ValueError("user_longitude must be between -180 and 180")
+    if radius is not None:
+        if not math.isfinite(radius) or radius <= 0:
+            raise ValueError("max_distance_km must be a positive finite number")
+        if latitude is None:
+            raise ValueError("max_distance_km requires user_latitude and user_longitude")
+
+
 class TripPlanRequest(BaseModel):
     start_date: date
     end_date: date
@@ -175,14 +190,20 @@ class TripPlanRequest(BaseModel):
     offset: Optional[int] = Field(default=0, description="Number of sites to skip for pagination")
     limit: Optional[int] = Field(default=10, description="Maximum number of sites to return")
 
+    @model_validator(mode="after")
+    def check_distance(self):
+        validate_trip_distance(self.user_latitude, self.user_longitude, self.max_distance_km)
+        return self
+
+
 class DailyProbability(BaseModel):
     date: date
-    probability: float
-    source: Literal['forecast', 'historical']
+    probability: Optional[float]
+    source: Literal['forecast', 'historical', 'unavailable']
 
 class SiteSuggestion(BaseModel):
     site_name: str
-    average_flyability: float # Based on XC0
+    average_flyability: float = Field(description="Mean probability over available days only")
     site_id: int
     latitude: float
     longitude: float

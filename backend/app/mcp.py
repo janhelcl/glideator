@@ -513,7 +513,9 @@ async def plan_trip(
     """Use this when the user wants to compare or rank paragliding sites for specific dates.
 
     Combines forecast-derived flight/XC potential for near-term dates with historical fallback data
-    and ranks matching sites. This is the primary tool for questions such as "Where should I look
+    and ranks matching sites by mean probability over available days. Flag partial coverage
+    when comparing sites. Unavailable days have null probability and sites without data are omitted.
+    This is the primary tool for questions such as "Where should I look
     at flying this weekend?" or "Which sites have the strongest 50-point XC signal next week?"
 
     Do not present the ranking as a safety or go/no-go recommendation. The user must still verify
@@ -525,7 +527,7 @@ async def plan_trip(
         metric: XC activity threshold to optimize, from XC0 through XC100 in 10-point steps.
         user_latitude: Optional origin latitude used for distance filtering/ranking.
         user_longitude: Optional origin longitude used for distance filtering/ranking.
-        max_distance_km: Optional maximum straight-line distance from the supplied origin.
+        max_distance_km: Maximum straight-line distance in km. Requires both origin coordinates.
         min_altitude_m: Optional minimum site altitude in metres.
         max_altitude_m: Optional maximum site altitude in metres.
         required_tags: Optional site tags such as "car", "lift", "shuttle", "Alps", or "flats".
@@ -540,14 +542,7 @@ async def plan_trip(
 
     if start > end:
         raise ValueError("start_date must be on or before end_date")
-    if (user_latitude is None) != (user_longitude is None):
-        raise ValueError("user_latitude and user_longitude must be supplied together")
-    if user_latitude is not None and not -90 <= user_latitude <= 90:
-        raise ValueError("user_latitude must be between -90 and 90")
-    if user_longitude is not None and not -180 <= user_longitude <= 180:
-        raise ValueError("user_longitude must be between -180 and 180")
-    if max_distance_km is not None and max_distance_km <= 0:
-        raise ValueError("max_distance_km must be greater than 0")
+    schemas.validate_trip_distance(user_latitude, user_longitude, max_distance_km)
     if min_altitude_m is not None and max_altitude_m is not None and min_altitude_m > max_altitude_m:
         raise ValueError("min_altitude_m must be on or below max_altitude_m")
     if offset < 0:
