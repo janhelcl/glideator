@@ -106,3 +106,35 @@ async def test_validated_candidates_include_camera_and_station_urls():
     statement, params = db.execute.await_args.args
     assert "meteostation_extractions" in str(statement)
     assert params == {"cids": [5]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("site_id", "station", "expected"),
+    [
+        (21, "https://pgsonda.cz/kozakov/", None),
+        (3, "https://pgsonda.cz/kozakov/", "https://pgsonda.cz/kozakov/"),
+        (5, "https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/2277"),
+        (12, "https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/1143"),
+        (23, "https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/2679"),
+        (21, "https://vetromerka.cz/", "https://vetromerka.cz/"),
+        (30, "https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/1144"),
+    ],
+)
+async def test_station_corrections_survive_export(monkeypatch, tmp_path, site_id, station, expected):
+    p = tmp_path / "site_resources.json"
+    p.write_text(json.dumps([{
+        "site_id": site_id,
+        "meteostation_url": station,
+        "meteostation_urls": [station],
+        "webcam_url": "https://example.org/cam",
+    }]), encoding="utf-8")
+    monkeypatch.setenv("SITE_RESOURCES_JSON_PATH", str(p))
+
+    db = AsyncMock()
+    result = await crud.get_site_resources(db, site_id)
+
+    assert result.meteostation_url == expected
+    assert result.meteostation_urls == ([expected] if expected else [])
+    assert result.webcam_url == "https://example.org/cam"
+    db.execute.assert_not_awaited()
