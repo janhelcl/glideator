@@ -196,9 +196,9 @@
     ],
     "webcam_url": null,
     "webcam_urls": [],
-    "meteostation_url": "https://www.windguru.cz/station/1144",
+    "meteostation_url": "https://www.windguru.cz/station/2277",
     "meteostation_urls": [
-      "https://www.windguru.cz/station/1144"
+      "https://www.windguru.cz/station/2277"
     ]
   },
   {
@@ -407,9 +407,9 @@
     ],
     "webcam_url": null,
     "webcam_urls": [],
-    "meteostation_url": "https://www.windguru.cz/station/1144",
+    "meteostation_url": "https://www.windguru.cz/station/1143",
     "meteostation_urls": [
-      "https://www.windguru.cz/station/1144"
+      "https://www.windguru.cz/station/1143"
     ]
   },
   {
@@ -595,10 +595,8 @@
     ],
     "webcam_url": null,
     "webcam_urls": [],
-    "meteostation_url": "https://pgsonda.cz/kozakov/",
-    "meteostation_urls": [
-      "https://pgsonda.cz/kozakov/"
-    ]
+    "meteostation_url": null,
+    "meteostation_urls": []
   },
   {
     "site_id": 22,
@@ -659,9 +657,9 @@
     ],
     "webcam_url": null,
     "webcam_urls": [],
-    "meteostation_url": "https://www.windguru.cz/station/1144",
+    "meteostation_url": "https://www.windguru.cz/station/2679",
     "meteostation_urls": [
-      "https://www.windguru.cz/station/1144"
+      "https://www.windguru.cz/station/2679"
     ]
   },
   {

@@ -377,6 +377,37 @@ def _dedupe_urls_preserve_order(rows: Sequence[Dict[str, Any]], url_key: str) ->
     return out
 
 
+# Known site-specific misattributions in Ground Crew data. Apply at read time
+# so a new export or the database fallback cannot bring them back.
+# Source: https://www.laacr.cz/svazy/svaz-pg/podpora/program-podpory-vetrnych-sond/
+_STATION_CORRECTIONS = {
+    # Rašovka: remove the Kozákov substitution, not the actual Rašovka station.
+    21: ("https://pgsonda.cz/kozakov/", None),
+    # These three sites were incorrectly assigned Děčín–Přípeř (1144).
+    5: ("https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/2277"),
+    12: ("https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/1143"),
+    23: ("https://www.windguru.cz/station/1144", "https://www.windguru.cz/station/2679"),
+}
+
+
+def _correct_station_links(resources: schemas.SiteResourcesResponse) -> schemas.SiteResourcesResponse:
+    correction = _STATION_CORRECTIONS.get(resources.site_id)
+    if correction is None:
+        return resources
+
+    wrong, replacement = correction
+    urls = [url for url in [resources.meteostation_url, *resources.meteostation_urls] if url]
+    if wrong not in urls:
+        return resources
+
+    replaced = (replacement if url == wrong else url for url in urls)
+    corrected = list(dict.fromkeys(url for url in replaced if url is not None))
+    return resources.model_copy(update={
+        "meteostation_url": corrected[0] if corrected else None,
+        "meteostation_urls": corrected,
+    })
+
+
 async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteResourcesResponse:
     """Load site resources from glideator_ground_crew or from SITE_RESOURCES_JSON_PATH export."""
     json_index = _site_resources_json_index()
@@ -384,7 +415,7 @@ async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteReso
         row = json_index.get(site_id)
         if not row:
             return schemas.SiteResourcesResponse(site_id=site_id)
-        return schemas.SiteResourcesResponse.model_validate(row)
+        return _correct_station_links(schemas.SiteResourcesResponse.model_validate(row))
 
     # Prefer latest run that has ≥1 validated (ok/redirected) candidate; else latest run.
     # Keeps SQL aligned with ground_crew/site_resources_query.py.
@@ -507,7 +538,7 @@ async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteReso
 
     local_resources = [schemas.SiteResourceLink(**r) for r in cand_rows]
 
-    return schemas.SiteResourcesResponse(
+    resources = schemas.SiteResourcesResponse(
         site_id=site_id,
         source_run_id=run_id,
         run_extracted_at=run_extracted_at,
@@ -517,6 +548,7 @@ async def get_site_resources(db: AsyncSession, site_id: int) -> schemas.SiteReso
         meteostation_url=meteostation_urls[0] if meteostation_urls else None,
         meteostation_urls=meteostation_urls,
     )
+    return _correct_station_links(resources)
 
 
 async def create_site(db: AsyncSession, site: schemas.SiteBase):
