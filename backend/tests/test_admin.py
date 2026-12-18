@@ -1,11 +1,7 @@
-import os
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 
 from app.routers import admin
 from app.security import effective_role, is_admin_identity
@@ -22,7 +18,6 @@ class FakeSession:
 @pytest.mark.asyncio
 async def test_require_admin_accepts_configured_email(monkeypatch):
     monkeypatch.setenv("ADMIN_EMAILS", "owner@example.com")
-    monkeypatch.setattr(admin, "decode_token", lambda token: {"sub": "7"})
     user = SimpleNamespace(
         user_id=7,
         email="owner@example.com",
@@ -30,7 +25,7 @@ async def test_require_admin_accepts_configured_email(monkeypatch):
         is_active=True,
     )
 
-    result = await admin.require_admin("Bearer token", FakeSession(user))
+    result = await admin.require_admin(7, FakeSession(user))
 
     assert result is user
     assert effective_role(email=user.email, role=user.role) == "admin"
@@ -39,7 +34,6 @@ async def test_require_admin_accepts_configured_email(monkeypatch):
 @pytest.mark.asyncio
 async def test_require_admin_rejects_regular_user(monkeypatch):
     monkeypatch.delenv("ADMIN_EMAILS", raising=False)
-    monkeypatch.setattr(admin, "decode_token", lambda token: {"sub": "7"})
     user = SimpleNamespace(
         user_id=7,
         email="pilot@example.com",
@@ -48,7 +42,7 @@ async def test_require_admin_rejects_regular_user(monkeypatch):
     )
 
     with pytest.raises(HTTPException) as exc:
-        await admin.require_admin("Bearer token", FakeSession(user))
+        await admin.require_admin(7, FakeSession(user))
 
     assert exc.value.status_code == 403
 

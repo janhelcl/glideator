@@ -6,8 +6,9 @@ import logging
 
 from celery import Celery, chain
 from .database import AsyncSessionLocal
-from .crud import get_latest_gfs_forecast, delete_similar_dates_by_forecast_date, create_similar_date, cleanup_old_notified_forecasts
-from .services.forecast import process_forecasts, fetch_sites, WEATHER_FEATURES, SITE_FEATURES, DATE_FEATURES
+from .crud import delete_similar_dates_by_forecast_date, create_similar_date, cleanup_old_notified_forecasts
+from .services.forecast import process_forecasts, fetch_sites
+from .services.gfs_schedule import CHECK_INTERVAL, pending_days
 from .services.d2d_similarity import (
     load_scaler,
     extract_features_from_forecast,
@@ -16,15 +17,13 @@ from .services.d2d_similarity import (
     reconstruct_forecast_from_unscaled_features,
 )
 from .services.notifications import evaluate_and_queue_notifications
-from .models import Prediction, Forecast, SimilarDate
+from .models import Prediction, Forecast
 from . import schemas
 import gfs.utils
 import gfs.fetch
-import net.preprocessing as preprocessing
 import json
 import pandas as pd
-import numpy as np
-from sqlalchemy import and_, select, delete
+from sqlalchemy import delete
 from celery.schedules import crontab
 
 
@@ -50,9 +49,10 @@ celery.conf.update(
     },
 )
 celery.conf.beat_schedule = {
-    'generate-predictions-every-hour': {
+    'check-gfs-availability': {
         'task': 'app.celery_app.check_and_trigger_forecast_processing',
-        'schedule': 3600.0,  # Every hour
+        'schedule': CHECK_INTERVAL,
+        'options': {'expires': CHECK_INTERVAL.total_seconds()},
     },
     'cleanup-old-data-daily': {
         'task': 'app.celery_app.cleanup_old_data',
@@ -85,37 +85,36 @@ def run_async(coro):
 
 
 async def _check_and_trigger_forecast_processing_async():
-    """
-    Async version of forecast processing check.
-    """
+    # Probe NOAA before opening a DB transaction. Unexpected errors must fail the task.
+    params = gfs.utils.find_latest_forecast_parameters()
+    if params is None:
+        logger.warning("No complete GFS cycle available. Checking again in 10 minutes.")
+        return
+    midnight, run = params
+    cycle = midnight.replace(hour=run)
+    days = gfs.utils.forecast_days(cycle)
     async with AsyncSessionLocal() as db:
-        try:
-            last_gfs_forecast = await get_latest_gfs_forecast(db)
-            date, run = gfs.utils.find_latest_forecast_parameters()
-            latest_available_gfs_forecast = datetime(year=date.year, month=date.month, day=date.day, hour=run)
-            if last_gfs_forecast is None or latest_available_gfs_forecast > last_gfs_forecast:
-                logger.info("New data available. Triggering forecast processing.")
-                # find deltas
-                delta = gfs.utils.find_delta(run, 9)
-                delta_9s = [delta + 24 * i for i in range(7)]
-                all_deltas = [[delta_9, delta_9 + 3, delta_9 + 6] for delta_9 in delta_9s]
-                # fetch sites and prepare coordinates
-                points = await fetch_sites(db)
-                points = points.drop_duplicates(subset=['lat_gfs', 'lon_gfs'])
-                lat_gfs = points['lat_gfs'].values.tolist()
-                lon_gfs = points['lon_gfs'].values.tolist()
-                # fetch forecasts
-                tasks = []
-                for deltas in all_deltas:
-                    task = fetch_forecast_for_day_task.si(date, run, deltas, lat_gfs, lon_gfs)
-                    tasks.append(task)
-                    if deltas != all_deltas[-1]:  # Don't sleep after the last task
-                        tasks.append(sleep_task.si(10))  # Use the defined sleep_task
-                chain(*tasks).apply_async()
-            else:
-                logger.info("No new data available. Skipping prediction tasks.")
-        except Exception as e:
-            logger.error(f"Error in checking data availability: {e}")
+        sites = await fetch_sites(db)
+        if sites.empty:
+            raise ValueError("No sites configured for GFS processing")
+        points = sites.drop_duplicates(subset=['lat_gfs', 'lon_gfs'])
+        latitudes = points['lat_gfs'].tolist()
+        longitudes = points['lon_gfs'].tolist()
+        missing = await pending_days(
+            db, cycle, days, sites['site_id'].tolist(),
+            list(zip(latitudes, longitudes)), datetime.utcnow(),
+        )
+    if not missing:
+        logger.info("GFS %s UTC: no days need dispatch", cycle)
+        return
+
+    logger.info("GFS %s UTC: queueing %s", cycle, [day.isoformat() for day in missing])
+    tasks = []
+    for day in missing:
+        if tasks:
+            tasks.append(sleep_task.si(10))
+        tasks.append(fetch_forecast_for_day_task.si(midnight, run, days[day], latitudes, longitudes))
+    chain(*tasks).apply_async()
 
 
 @celery.task
@@ -175,20 +174,15 @@ async def _process_forecasts_async(forecasts):
         forecast_date = joined_forecasts['ref_time'].iloc[0].date()
         
         # Now process forecasts (this will save predictions and Forecast records)
-        result = await process_forecasts(db, forecasts)
+        gfs_forecast_at = await process_forecasts(db, forecasts)
+        if gfs_forecast_at is None:
+            return None
         try:
             events = await evaluate_and_queue_notifications(db)
             if events:
                 logger.info("Queued %s notification events after forecast processing", len(events))
         except Exception as exc:
             logger.error("Failed to evaluate notifications after forecasts: %s", exc, exc_info=True)
-        
-        # Extract metadata
-        run = joined_forecasts['run_12'].iloc[0]
-        gfs_forecast_at = datetime(year=forecast_date.year if isinstance(forecast_date, date) else forecast_date.year,
-                                   month=forecast_date.month if isinstance(forecast_date, date) else forecast_date.month,
-                                   day=forecast_date.day if isinstance(forecast_date, date) else forecast_date.day,
-                                   hour=run)
         
         # Return both date and joined_forecasts (convert to dict for Celery serialization)
         # Note: joined_forecasts is large, so we serialize it
@@ -383,6 +377,8 @@ def find_and_save_similar_days_task(process_result):
     Find and save similar days after forecasts are processed.
     Receives result from process_forecasts_task which includes forecast_date and joined_forecasts.
     """
+    if process_result is None:  # A newer cycle won the race.
+        return
     if not isinstance(process_result, dict):
         logger.error("process_result is not a dict, cannot find similar days")
         return

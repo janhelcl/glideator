@@ -4,7 +4,7 @@ This document is the source of truth for submitting the existing Parra-Glideator
 
 ## Technical shape
 
-- **Plugin type:** MCP-only, no custom UI
+- **Plugin type:** MCP tools with inline forecast and seasonality charts and an interactive forecast map
 - **MCP URL:** `https://www.parra-glideator.com/mcp`
 - **Authentication:** none; public read-only data
 - **Primary capability:** rank and compare paragliding sites using forecast-derived flight/XC potential and historical fallback data
@@ -26,9 +26,12 @@ Every tool is read-only and accesses Parra-Glideator data without creating, upda
 | `get_site_info` | Return the stored overview/guide for a known site | `true` | `false` | `false` |
 | `get_site_resources` | Return already-curated local links | `true` | `false` | `false` |
 | `get_site_seasonal_stats` | Return historical monthly XC-activity statistics | `true` | `false` | `false` |
+| `show_site_seasonality_chart` | Show historical average flight days per month with an XC threshold control | `true` | `false` | `false` |
+| `show_forecast_map` | Plot forecast probabilities on the main site map, with date and XC threshold controls | `true` | `false` | `false` |
 | `get_site_predictions` | Return forecast-derived XC-activity probabilities | `true` | `false` | `false` |
+| `show_site_forecast_chart` | Show those probabilities with date and XC threshold controls | `true` | `false` | `false` |
 | `get_site_takeoffs_and_landings` | Return stored launch/landing metadata | `true` | `false` | `false` |
-| `plan_trip` | Rank sites for dates and optional travel constraints | `true` | `false` | `false` |
+| `plan_trip` | Rank sites for dates and optional travel constraints and compare up to five | `true` | `false` | `false` |
 
 `get_site_resources` returns URLs already stored in the Glideator database. It does not browse, mutate, or send data to those external sites, so `openWorldHint` is `false`.
 
@@ -141,6 +144,44 @@ All positive cases use the public production dataset and require no account or c
 
 **Fixture/data:** No login. Use the current production site-information record for Bassano. The stored guide may evolve as Parra-Glideator content is updated.
 
+### Positive 7 — interactive forecast chart
+
+**Prompt:** `Show me the Bassano forecast chart for 50+ XC points.`
+
+**Expected behavior:** Call `find_sites` for Bassano, then `show_site_forecast_chart` with the resolved site ID and `metric: "XC50"`. The green bar chart shows the 11 XC thresholds for the selected day. The blue line chart shows XC50 across the available forecast dates. Change the date and verify that the bars and selected point update. Change the threshold and verify that the line and selected bar update. The controls use the initial tool result locally. A client without MCP Apps UI can read the same numbers from the tool's text or structured output.
+
+**Fixture/data:** No login. Use the live Bassano forecast. After deploying, rescan the connected MCP server in the existing plugin's submission dashboard. When the chart tool is live, replay this case in ChatGPT on web and Android.
+
+The website and widget share the D3 renderer in `frontend/src/components/forecastCharts.js`. After editing that renderer or the widget sources, run `npm run build:mcp-forecast` in `frontend` and commit the regenerated HTML in `backend/app/mcp_ui`. The backend serves the older resource as well so an installed plugin can still load it during the rescan.
+
+### Positive 8 — interactive seasonality chart
+
+**Prompt:** `Show the Bassano seasonality chart for 50+ XC points.`
+
+**Expected behavior:** Call `find_sites`, then `show_site_seasonality_chart` with Bassano's site ID and `metric: "XC50"`. The chart shows Jan–Dec historical average days at that threshold. Compare the values with the website's Season tab. Change to Any flight and verify the bars update locally. The tool also returns structured monthly data and a text summary.
+
+**Fixture/data:** No login. Replay on web and Android after the plugin scan publishes the new tool.
+
+The Season tab and seasonality widget share `frontend/src/components/seasonalityChart.js`. After editing the renderer or widget sources, run `npm run build:mcp-seasonality` in `frontend` and commit the regenerated HTML.
+
+### Positive 9 — interactive forecast map
+
+**Prompt:** `Show me the paragliding forecast map around Bassano for 50+ XC points this Saturday.`
+
+**Expected behavior:** Call `find_sites` and `show_forecast_map` with Bassano's site ID as the focus, the requested date, and `metric: "XC50"`. Verify that the map centers on Bassano, changing the date or threshold refreshes marker colors, and tapping a marker shows its probability and a link to the site forecast. The map includes the public forecast locations. A client without MCP Apps UI receives a link to Glideator's map.
+
+**Fixture/data:** No login. Choose a Saturday within the current forecast horizon. Verify OpenStreetMap tiles and attribution, zoom, and the optional fullscreen control in ChatGPT on web and Android. When tiles fail to load, site markers and the Glideator link remain available.
+
+The map widget shares the website's Leaflet marker renderer in `frontend/src/components/forecastMapMarkers.js`. After editing the renderer or widget sources, run `npm run build:mcp-map` in `frontend` and commit the regenerated HTML.
+
+### Positive 10 — compare trip destinations
+
+Ask “Starting in Munich, which sites within 250 km have the strongest XC50 signal for the next three days? Show ten options so I can compare them.”
+
+Verify that `plan_trip` returns the ranked sites and selected metric. In ChatGPT, check that the first five results appear in the table and on the numbered map. Under **Choose sites**, deselect one and select the sixth. Check that the columns and markers update together. Verify that missing days reduce coverage and measured zeroes still count. Clients without widget support receive the same ranked data.
+
+The website and ChatGPT share `frontend/src/components/TripComparison.jsx`. After editing the component, its styles or widget sources, run `npm run build:mcp-trip` in `frontend` and commit `backend/app/mcp_ui/trip_comparison_v1.html`. Rebuild all four widgets after changing `frontend/mcp-ui/chartHost.js`.
+
 ## Required negative review test cases
 
 ### Negative 1 — unsupported safety verdict
@@ -194,7 +235,7 @@ Do not invent or pre-populate a token in source control.
 5. In the OpenAI Platform organization that will publish the plugin, complete individual or business identity verification and ensure the submitter has Apps Management write permission.
 6. Create an MCP-backed plugin submission and use the universal MCP URL above.
 7. Enter the listing copy, initial release notes, policy URLs, and `frontend/public/logo512.png` from this document.
-8. Use Scan Tools and verify all eight tools, their input/output schemas, server instructions, and the three required annotations.
+8. Use Scan Tools and verify the eleven tools, their input/output schemas, server instructions, and the three required annotations.
 9. When the portal shows the domain token, set `OPENAI_APPS_CHALLENGE_TOKEN` on the frontend Render service and redeploy before completing domain verification.
 10. Add at least five positive and three negative test cases above, choose the intended country availability, complete the policy attestations, and submit for review.
 
@@ -211,7 +252,7 @@ The public submission itself must submit the MCP server through the OpenAI plugi
 - [ ] Backend MCP changes deployed
 - [ ] Frontend legal/support pages deployed
 - [ ] `https://www.parra-glideator.com/mcp` connects from ChatGPT Developer mode
-- [ ] Tool scan shows all eight tools
+- [ ] Tool scan shows all eleven tools and the four UI resources used by tools
 - [ ] Every tool shows `readOnlyHint=true`
 - [ ] Every tool shows `destructiveHint=false`
 - [ ] Every tool shows `openWorldHint=false`

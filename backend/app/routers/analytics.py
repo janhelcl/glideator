@@ -11,7 +11,8 @@ from sqlalchemy.sql import func
 
 from ..bot_detection import detect_known_bot
 from ..cache import get_redis_client
-from ..database import AsyncSessionLocal, Base
+from ..database import Base, get_db
+from ..dependencies import client_ip
 
 logger = logging.getLogger(__name__)
 
@@ -102,12 +103,6 @@ class ProductEventAccepted(BaseModel):
     accepted: Literal[True] = True
 
 
-def _client_ip(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for", "")
-    client_ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else None
-    return client_ip or (request.client.host if request.client else "unknown")
-
-
 def _apply_analytics_rate_limit(*, ip: str, anonymous_id: str) -> None:
     window_seconds = int(os.getenv(RATE_LIMIT_ANALYTICS_WINDOW_MINUTES, "60")) * 60
     max_per_ip = int(os.getenv(RATE_LIMIT_ANALYTICS_MAX_PER_IP, "2000"))
@@ -139,11 +134,6 @@ def _apply_analytics_rate_limit(*, ip: str, anonymous_id: str) -> None:
         logger.exception("Analytics rate limiting unavailable")
 
 
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
-
-
 @router.post(
     "/events",
     response_model=ProductEventAccepted,
@@ -155,7 +145,7 @@ async def create_product_event(
     db: AsyncSession = Depends(get_db),
 ):
     _apply_analytics_rate_limit(
-        ip=_client_ip(request),
+        ip=client_ip(request),
         anonymous_id=payload.anonymous_id,
     )
 

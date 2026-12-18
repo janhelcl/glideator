@@ -9,7 +9,6 @@ import {
   fetchFavorites,
   addFavorite,
   removeFavorite,
-  setAccessToken,
   hasValidSession,
 } from '../api';
 
@@ -22,6 +21,12 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const clearUser = useCallback(() => {
+    setUser(null);
+    setProfile(null);
+    setFavorites([]);
+  }, []);
+
   const loadAuthedData = useCallback(async () => {
     try {
       const currentUser = await fetchCurrentUser();
@@ -32,37 +37,24 @@ export const AuthProvider = ({ children }) => {
       ]);
       setProfile(profileData);
       setFavorites(favoriteSiteIds || []);
-    } catch (err) {
-      setUser(null);
-      setProfile(null);
-      setFavorites([]);
+    } catch {
+      clearUser();
     }
-  }, []);
+  }, [clearUser]);
 
   const initialize = useCallback(async () => {
     setLoading(true);
     setError(null);
-    
     try {
-      // Only try to load authenticated data if we have a valid session
-      const hasSession = await hasValidSession();
-      if (hasSession) {
+      if (await hasValidSession()) {
         await loadAuthedData();
       } else {
-        // Clear any stale state if no valid session
-        setUser(null);
-        setProfile(null);
-        setFavorites([]);
+        clearUser();
       }
-    } catch (err) {
-      // If session check fails, clear state
-      setUser(null);
-      setProfile(null);
-      setFavorites([]);
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
-  }, [loadAuthedData]);
+  }, [clearUser, loadAuthedData]);
 
   useEffect(() => {
     initialize();
@@ -73,7 +65,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const loginResponse = await loginUser(email, password);
       if (loginResponse?.access_token) {
-        setAccessToken(loginResponse.access_token);
         await loadAuthedData();
       }
       return loginResponse;
@@ -98,12 +89,9 @@ export const AuthProvider = ({ children }) => {
     try {
       await logoutUser();
     } finally {
-      setAccessToken(null);
-      setUser(null);
-      setProfile(null);
-      setFavorites([]);
+      clearUser();
     }
-  }, []);
+  }, [clearUser]);
 
   const saveProfile = useCallback(async (payload) => {
     const updated = await updateUserProfile(payload);

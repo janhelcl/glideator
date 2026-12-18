@@ -9,6 +9,7 @@ const apiClient = axios.create({
 });
 
 let accessToken = null;
+let pendingRefresh = null;
 let requestSequence = 0;
 
 const nextRequestId = () => {
@@ -28,19 +29,29 @@ const logRequest = (level, message, details) => {
 };
 
 export const setAccessToken = (token) => {
+  // A login or logout supersedes any refresh still in flight.
+  pendingRefresh = null;
   accessToken = token;
 };
 
 export const getAccessToken = () => accessToken;
 
-export const hasValidSession = async () => {
-  try {
-    await refreshAccessToken();
-    return true;
-  } catch {
-    return false;
-  }
+const refreshAccessToken = () => {
+  if (pendingRefresh) return pendingRefresh;
+
+  const request = apiClient.post('/auth/refresh')
+    .then(({ data }) => data?.access_token || null)
+    .catch(() => null)
+    .then((token) => {
+      if (pendingRefresh !== request) return null;
+      setAccessToken(token);
+      return token;
+    });
+  pendingRefresh = request;
+  return request;
 };
+
+export const hasValidSession = async () => Boolean(await refreshAccessToken());
 
 apiClient.interceptors.request.use((config) => {
   const requestId = nextRequestId();
@@ -61,20 +72,6 @@ apiClient.interceptors.request.use((config) => {
 
   return config;
 });
-
-const refreshAccessToken = async () => {
-  try {
-    const response = await apiClient.post('/auth/refresh');
-    const token = response.data?.access_token;
-    if (token) {
-      setAccessToken(token);
-    }
-    return token;
-  } catch (error) {
-    setAccessToken(null);
-    throw error;
-  }
-};
 
 apiClient.interceptors.response.use(
   (response) => {
@@ -100,14 +97,10 @@ apiClient.interceptors.response.use(
       !requestUrl.endsWith('/auth/refresh')
     ) {
       originalRequest._retry = true;
-      try {
-        const newToken = await refreshAccessToken();
-        if (newToken) {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        }
-      } catch {
-        setAccessToken(null);
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return apiClient(originalRequest);
       }
     }
 
@@ -245,8 +238,11 @@ export const fetchCurrentUser = async () => {
 };
 
 export const logoutUser = async () => {
-  await apiClient.post('/auth/logout');
-  setAccessToken(null);
+  try {
+    await apiClient.post('/auth/logout');
+  } finally {
+    setAccessToken(null);
+  }
 };
 
 export const fetchUserProfile = async () => {

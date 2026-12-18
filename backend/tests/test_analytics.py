@@ -1,11 +1,5 @@
-import os
-
 import pytest
 from httpx import ASGITransport, AsyncClient
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("CORS_ALLOW_ORIGINS", "http://localhost:3000")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 
 from app.bot_detection import detect_known_bot
 from app.main import app

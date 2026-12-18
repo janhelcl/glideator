@@ -1,4 +1,3 @@
-import os
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -7,9 +6,10 @@ import json
 import numpy as np
 import pandas as pd
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 
 from .. import crud, schemas, models
+from .gfs_schedule import METRICS
 import gfs.fetch
 import net.io
 import net.preprocessing as preprocessing
@@ -57,14 +57,25 @@ async def process_forecasts(db: AsyncSession, forecasts):
     )
     joined_forecasts['ref_time'] = joined_forecasts['ref_time_12']
     # prepare metadata
-    computed_at = datetime.now()
+    computed_at = datetime.utcnow()
     date = joined_forecasts['date_12'].iloc[0]
     run = joined_forecasts['run_12'].iloc[0]
     gfs_forecast_at = datetime(year=date.year, month=date.month, day=date.day, hour=run)
-    # score and save
-    await get_and_save_predictions(db, joined_forecasts, computed_at, gfs_forecast_at)
-    await process_and_save_forecasts(db, joined_forecasts, computed_at, gfs_forecast_at)
-    await db.commit() # commit both together
+    target = joined_forecasts['ref_time'].iloc[0].date()
+    # Serialize overlapping deliveries for this date. Keep the old day visible
+    # until both the prediction set and weather grid commit together.
+    async with db.begin():
+        await db.execute(select(func.pg_advisory_xact_lock(4701, target.toordinal())))
+        newest = await db.scalar(
+            select(func.max(models.Prediction.gfs_forecast_at))
+            .where(models.Prediction.date == target)
+        )
+        if newest is not None and newest > gfs_forecast_at:
+            logger.info("Skipping stale GFS delivery for %s", target)
+            return None
+        await get_and_save_predictions(db, joined_forecasts, computed_at, gfs_forecast_at)
+        await process_and_save_forecasts(db, joined_forecasts, computed_at, gfs_forecast_at)
+    return gfs_forecast_at
 
 
 async def fetch_sites(db: AsyncSession):
@@ -126,26 +137,21 @@ async def get_and_save_predictions(db, joined_forecasts, computed_at, gfs_foreca
         date_col='ref_time',
         output_mode='records'
     )
-    # save
-    for site_id, pred_date, metric, value in predictions:
-        prediction = schemas.PredictionCreate(
-            site_id=site_id,
-            date=pred_date,
-            metric=metric,
-            value=value,
-            computed_at=computed_at,
-            gfs_forecast_at=gfs_forecast_at
+    target = joined_forecasts['ref_time'].iloc[0].date()
+    expected = {(site_id, target, metric) for site_id in sites['site_id'] for metric in METRICS}
+    if not expected or len(predictions) != len(expected) or {
+        (site_id, day, metric) for site_id, day, metric, _ in predictions
+    } != expected:
+        raise ValueError(f"Incomplete GFS predictions for {target}")
+    await db.execute(delete(models.Prediction).where(models.Prediction.date == target))
+    db.add_all([
+        models.Prediction(
+            site_id=site_id, date=day, metric=metric, value=value,
+            computed_at=computed_at, gfs_forecast_at=gfs_forecast_at,
         )
-        # Delete existing predictions if any
-        await db.execute(
-            delete(models.Prediction).where(
-                models.Prediction.site_id == site_id,
-                models.Prediction.date == pred_date,
-                models.Prediction.metric == metric
-            )
-        )
-        # Create new prediction
-        await crud.create_prediction(db, prediction)
+        for site_id, day, metric, value in predictions
+    ])
+
 
 async def process_and_save_forecasts(db: AsyncSession, joined_forecasts, computed_at, gfs_forecast_at):
     joined_forecasts = joined_forecasts.reset_index()
@@ -163,14 +169,9 @@ async def process_and_save_forecasts(db: AsyncSession, joined_forecasts, compute
         )
         forecasts.append(forecast)
     
-    # Delete existing forecasts for the same date
-    await crud.delete_forecasts_by_date(db, forecasts[0].date)
-    
-    # Create new forecasts
-    for forecast in forecasts:
-        await crud.create_forecast(db, forecast)
-    
-    await db.commit()
+    await db.execute(delete(models.Forecast).where(models.Forecast.date == forecasts[0].date))
+    db.add_all([models.Forecast(**forecast.model_dump()) for forecast in forecasts])
+
 
 def _replace_nan_with_none(arr):
     """Replace NaN and inf values with None for JSON serialization."""

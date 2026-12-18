@@ -3,7 +3,7 @@ export const parseMapCenter = (search) => {
     ? search
     : new URLSearchParams(search || '');
 
-  if (!params.has('lat') || !params.has('lng')) {
+  if (!params.get('lat')?.trim() || !params.get('lng')?.trim()) {
     return null;
   }
 

@@ -1,11 +1,10 @@
 import requests
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
-import gfs.constants as constants
 
 logger = logging.getLogger(__name__)
 
@@ -53,97 +52,50 @@ def gfs_lon(lon):
     return lon
 
 
-def find_latest_available_date():
-    """
-    Finds the latest available date for GFS forecast data.
-
-    This function scrapes the NOMADS gribfilter page to find the most recent date
-    for which forecast data is available. It looks for dates in the format 'gfs.YYYYMMDD'.
-
-    Returns:
-    str: The latest available date in 'YYYYMMDD' format, or None if no valid dates are found
-         or if an error occurs during the process.
-    """
-    url = "https://nomads.ncep.noaa.gov/gribfilter.php?ds=gfs_0p25"
-    try:
-        response = requests.get(url)
-        response.raise_for_status()
-
-        pattern = re.compile(r'gfs\.(\d{8})')
-        dates = pattern.findall(response.text)
-
-        if not dates:
-            logger.warning("No valid date directories found.")
-            return None
-
-        return max(dates)
-
-    except requests.exceptions.RequestException as e:
-        logger.error(f"Error fetching data from {url}: {e}")
-        return None
-    except Exception as e:
-        logger.error(f"An unexpected error occurred: {e}")
-        return None
+def forecast_days(cycle):
+    """Map each target UTC day to its 09, 12 and 15 UTC forecast hours."""
+    first = find_delta(cycle.hour, 9)
+    return {
+        (cycle + timedelta(hours=lead)).date(): [lead, lead + 3, lead + 6]
+        for lead in range(first, first + 7 * 24, 24)
+    }
 
 
-def find_latest_available_run(date_str):
-    """
-    Finds the latest available run for a given date in GFS forecast data.
+def cycle_ready(cycle):
+    """Require both the GRIB and its filter index for every required hour."""
+    url = (
+        "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/"
+        f"gfs.{cycle:%Y%m%d}/{cycle:%H}/atmos/"
+    )
+    response = requests.get(url, timeout=(5, 20))
+    if response.status_code == 404:
+        return False
+    response.raise_for_status()
+    # Do not match the other grid resolutions, .idx alone, or a default cycle.
+    if f"Index of /pub/data/nccf/com/gfs/prod/gfs.{cycle:%Y%m%d}/{cycle:%H}/atmos" not in response.text:
+        raise ValueError(f"Unexpected NOMADS directory listing for {cycle}")
+    files = set(re.findall(r"""href=["']([^"']+)["']""", response.text))
+    for leads in forecast_days(cycle).values():
+        for lead in leads:
+            name = f"gfs.t{cycle:%H}z.pgrb2.0p25.f{lead:03d}"
+            if name not in files or name + ".idx" not in files:
+                logger.info("Waiting for %s or its index in %s", name, url)
+                return False
+    return True
 
-    This function checks the NOMADS gribfilter page for a specific date to find the most
-    recent run (cycle) that actually has files available. It checks cycles in descending
-    order (18, 12, 06, 00) and verifies that files exist for each cycle.
 
-    Args:
-    date_str (str): The date string in 'YYYYMMDD' format.
-
-    Returns:
-    int: The latest available run number (0, 6, 12, or 18), or None if no valid runs
-         are found or if an error occurs during the process.
-    """
-    base_url = "https://nomads.ncep.noaa.gov/gribfilter.php"
-    cycles = [18, 12, 6, 0]
-
-    for cycle in cycles:
-        cycle_str = f"{cycle:02d}"
-        url = f"{base_url}?ds=gfs_0p25&dir=%2Fgfs.{date_str}%2F{cycle_str}%2Fatmos"
-        try:
-            response = requests.get(url)
-            response.raise_for_status()
-
-            # Check if files for this specific cycle exist
-            # Files are named like gfs.t18z.pgrb2.0p25.f000 or gfs.t18z.pgrb2.0p25.anl
-            pattern = re.compile(rf'gfs\.t{cycle_str}z\.pgrb2\.0p25\.(f\d{{3}}|anl)')
-            if pattern.search(response.text):
-                logger.info(f"Found available run: {cycle} for date {date_str}")
-                return cycle
-
-        except requests.exceptions.RequestException as e:
-            logger.error(f"Error fetching data from {url}: {e}")
-            continue
-        except Exception as e:
-            logger.error(f"An unexpected error occurred: {e}")
-            continue
-
-    logger.warning(f"No valid run numbers found for date {date_str}.")
+def find_latest_forecast_parameters(now=None):
+    """Return midnight UTC and run hour of the newest complete cycle, or None."""
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    latest = now.replace(
+        hour=now.hour // 6 * 6,
+        minute=0, second=0, microsecond=0, tzinfo=None,
+    )
+    for offset in range(0, 24, 6):
+        cycle = latest - timedelta(hours=offset)
+        if cycle_ready(cycle):
+            return cycle.replace(hour=0), cycle.hour
     return None
-
-
-def find_latest_forecast_parameters():
-    """
-    Finds the latest available forecast parameters (date and run number).
-
-    This function combines the results of find_latest_available_date() and
-    find_latest_available_run() to get the most up-to-date forecast parameters.
-
-    Returns:
-    tuple: A tuple containing:
-           - datetime object representing the latest available date
-           - int representing the latest available run number
-    """
-    latest_date = find_latest_available_date()
-    latest_run = find_latest_available_run(latest_date)
-    return datetime.strptime(latest_date, "%Y%m%d"), latest_run
 
 
 def find_delta(latest_hour, target_hour):

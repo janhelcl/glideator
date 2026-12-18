@@ -11,15 +11,6 @@ import Sparkline from './Sparkline';
 import PreventLeafletControl from './PreventLeafletControl';
 import LoadingSpinner from './LoadingSpinner';
 
-// Fix default icon issues with Webpack
-delete L.Icon.Default.prototype._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png'),
-  iconUrl: require('leaflet/dist/images/marker-icon.png'),
-  shadowUrl: require('leaflet/dist/images/marker-shadow.png'),
-});
-
 const PlannerMapView = ({ sites, onSiteClick, isVisible, maxSites = 10, selectedMetric = 'XC0', userLocation = null, loading = false }) => {
   const mapRef = useRef(null);
   const [mapType, setMapType] = useState('basic');
@@ -240,11 +231,12 @@ const PlannerMapView = ({ sites, onSiteClick, isVisible, maxSites = 10, selected
   useEffect(() => {
     if (mapRef.current && bounds && !loading && validSites.length > 0) {
       // Fit bounds to new data after loading is complete
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         mapRef.current?.fitBounds(bounds, { padding: [20, 20] });
       }, 100);
+      return () => clearTimeout(timer);
     }
-  }, [bounds, loading, validSites.length]);
+  }, [bounds, loading, validSites.length, isVisible]);
   
   // Track initialization
   useEffect(() => {

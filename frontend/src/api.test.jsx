@@ -24,6 +24,7 @@ import axios from 'axios';
 import {
   fetchSiteForecast,
   getAccessToken,
+  hasValidSession,
   loginUser,
   logoutUser,
   planTrip,
@@ -158,6 +159,41 @@ describe('API client', () => {
     expect(mockApiClient).toHaveBeenCalledWith(originalRequest);
     expect(result).toBe(retriedResponse);
     expect(getAccessToken()).toBe('fresh-token');
+  });
+
+  it('shares one refresh across simultaneous unauthorized requests', async () => {
+    mockApiClient.post.mockResolvedValue({ data: { access_token: 'fresh' } });
+    const retry = (url) => responseErrorInterceptor({
+      config: { url, headers: {} },
+      response: { status: 401 },
+    });
+
+    await Promise.all([retry('/users/me/profile'), retry('/users/me/favorites')]);
+
+    expect(mockApiClient.post).toHaveBeenCalledTimes(1);
+    expect(mockApiClient).toHaveBeenCalledTimes(2);
+    expect(getAccessToken()).toBe('fresh');
+  });
+
+  it('rejects empty refresh responses and allows a later session check', async () => {
+    setAccessToken('expired');
+    mockApiClient.post.mockResolvedValueOnce({ data: {} })
+      .mockResolvedValueOnce({ data: { access_token: 'fresh' } });
+
+    expect(await hasValidSession()).toBe(false);
+    expect(getAccessToken()).toBeNull();
+    expect(await hasValidSession()).toBe(true);
+  });
+
+  it('ignores a refresh that finishes after logout', async () => {
+    const refresh = Promise.withResolvers();
+    mockApiClient.post.mockReturnValueOnce(refresh.promise).mockResolvedValueOnce({});
+    const check = hasValidSession();
+    await logoutUser();
+    refresh.resolve({ data: { access_token: 'stale' } });
+
+    expect(await check).toBe(false);
+    expect(getAccessToken()).toBeNull();
   });
 
   it('does not recursively refresh the refresh endpoint', async () => {

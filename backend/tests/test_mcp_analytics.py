@@ -1,8 +1,4 @@
-import os
-
 import pytest
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
 
 from app import mcp_analytics
 

@@ -4,6 +4,7 @@ import { Alert, Box, Button, ButtonGroup, Paper, Snackbar, Typography } from '@m
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import TripPlannerControls from '../components/TripPlannerControls';
+import TripComparison from '../components/TripComparison';
 import SiteList from '../components/SiteList';
 import PlannerMapView from '../components/PlannerMapView';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -104,9 +105,8 @@ const buildRequestInput = (state, userLocation) => {
   const dateError = validateDates(state.dates);
   if (dateError) return null;
 
-  const location = userLocation || (
-    state.distance.enabled && state.distance.coords ? state.distance.coords : null
-  );
+  const location = state.distance.enabled ? state.distance.coords : userLocation;
+  if (state.distance.enabled && !location) return null;
 
   return {
     startDate: formatDate(state.dates[0]),
@@ -116,7 +116,7 @@ const buildRequestInput = (state, userLocation) => {
       latitude: Number(location.latitude),
       longitude: Number(location.longitude),
     } : null,
-    maxDistanceKm: state.distance.enabled && state.distance.coords ? state.distance.km : null,
+    maxDistanceKm: state.distance.enabled ? state.distance.km : null,
     altitudeRange: state.altitude.enabled ? {
       min: state.altitude.min,
       max: state.altitude.max,
@@ -137,19 +137,21 @@ const TripPlannerPage = () => {
   const [userLocation, setUserLocation] = useState(null);
   const [locationRequested, setLocationRequested] = useState(false);
   const [queryInput, setQueryInput] = useState(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [snackbarMessage, setSnackbarMessage] = useState(null);
-  const initializedRef = useRef(false);
+
   const lastTrackedResultsRef = useRef(null);
 
   useEffect(() => {
-    if (initializedRef.current) return;
+    if (plannerState.distance.locationSource !== 'home' || plannerState.distance.coords) return;
+    if (profile?.home_lat == null || profile?.home_lon == null) return;
 
     const latitude = Number(profile?.home_lat);
     const longitude = Number(profile?.home_lon);
     const hasHomeLocation = Number.isFinite(latitude) && Number.isFinite(longitude);
 
-    if (searchParams.get('locSrc') === 'home' && hasHomeLocation) {
+    if (hasHomeLocation) {
       setPlannerState((previous) => ({
         ...previous,
         distance: {
@@ -159,11 +161,10 @@ const TripPlannerPage = () => {
       }));
     }
 
-    initializedRef.current = true;
-  }, [profile, searchParams]);
+  }, [profile, plannerState.distance]);
 
   useEffect(() => {
-    if (userLocation || locationRequested) return;
+    if (plannerState.distance.enabled || userLocation || locationRequested) return;
 
     setLocationRequested(true);
     if (!navigator.geolocation) return;
@@ -178,7 +179,7 @@ const TripPlannerPage = () => {
       () => {},
       { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 },
     );
-  }, [locationRequested, userLocation]);
+  }, [plannerState.distance.enabled, locationRequested, userLocation]);
 
   useEffect(() => {
     const newParams = new URLSearchParams();
@@ -232,6 +233,7 @@ const TripPlannerPage = () => {
   const querySignature = useMemo(() => JSON.stringify(queryInput), [queryInput]);
 
   useEffect(() => {
+    setCompareOpen(false);
     setVisibleCount(PAGE_SIZE);
   }, [querySignature]);
 
@@ -255,7 +257,7 @@ const TripPlannerPage = () => {
       if (!lastPage?.has_more) return undefined;
       return pages.reduce((count, page) => count + (page.sites?.length || 0), 0);
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: queryInput ? (previousData) => previousData : undefined,
   });
 
   const allSites = useMemo(
@@ -343,6 +345,11 @@ const TripPlannerPage = () => {
 
     const nextState = { ...plannerState, dates };
     const nextQueryInput = buildRequestInput(nextState, userLocation);
+
+    if (!nextQueryInput) {
+      setQueryInput(null);
+      return;
+    }
 
     trackEvent('trip_plan_submitted', {
       start_date: formatDate(dates[0]),
@@ -487,7 +494,7 @@ const TripPlannerPage = () => {
                           </Button>
                           <Button
                             variant={sortBy === 'distance' ? 'contained' : 'outlined'}
-                            onClick={() => (userLocation ? handleSortChange('distance') : requestLocation())}
+                            onClick={() => (queryInput?.location ? handleSortChange('distance') : requestLocation())}
                           >
                             Closest
                           </Button>
@@ -507,13 +514,31 @@ const TripPlannerPage = () => {
                         </Button>
                         <Button
                           variant={sortBy === 'distance' ? 'contained' : 'outlined'}
-                          onClick={() => (userLocation ? handleSortChange('distance') : requestLocation())}
+                          onClick={() => (queryInput?.location ? handleSortChange('distance') : requestLocation())}
                         >
                           Closest
                         </Button>
                       </ButtonGroup>
                     </Box>
                   )}
+                </Box>
+              )}
+
+              {sites.length > 0 && queryInput && (
+                <Box sx={{ mb: 2 }}>
+                  <Button
+                    variant="outlined"
+                    aria-expanded={compareOpen}
+                    onClick={() => setCompareOpen(open => !open)}
+                  >
+                    {compareOpen ? 'Hide comparison' : 'Compare sites'}
+                  </Button>
+                  <TripComparison
+                    key={querySignature}
+                    active={compareOpen}
+                    sites={sortedSites}
+                    metric={queryInput.metric}
+                  />
                 </Box>
               )}
 
@@ -585,7 +610,9 @@ const TripPlannerPage = () => {
           {!loading && sites.length === 0 && !queryInput && (
             <Box sx={{ textAlign: 'center', py: 4 }}>
               <Typography variant="h6" color="text.secondary">
-                Select dates and click GO to find the best flying sites
+                {plannerState.distance.enabled && !plannerState.distance.coords
+                  ? 'Choose a location or turn off the distance filter to see sites.'
+                  : 'Select dates and click GO to find the best flying sites'}
               </Typography>
             </Box>
           )}

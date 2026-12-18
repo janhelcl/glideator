@@ -66,6 +66,12 @@ jobs:
       - name: Run backend tests
         run: python -m pytest -q --cov=app --cov-fail-under=53 --cov-report=term-missing:skip-covered --cov-report=xml
 
+      - name: Test GFS discovery and worker with the deployed wheels
+        run: |
+          pip install -r requirements-worker.txt packages/*.whl
+          python -m pytest -q tests/test_gfs_worker.py
+          python -m pytest -q ../gfs/tests/test_cycles.py ../gfs/tests/test_grib_cleanup.py
+
   ml:
     name: ML experiment tests
     runs-on: ubuntu-latest
@@ -116,12 +122,16 @@ jobs:
       - name: Run frontend tests
         run: npm run test:coverage
 
+      - name: Check the shared MCP widget bundles
+        run: npm run check:mcp-forecast && npm run check:mcp-seasonality && npm run check:mcp-map && npm run check:mcp-trip
+
       - name: Build frontend
         run: npm run build
 
   e2e:
     name: Playwright smoke tests
-    runs-on: ubuntu-latest
+    # Keep the runner compatible with the pinned Playwright version in frontend/e2e/package.json.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:

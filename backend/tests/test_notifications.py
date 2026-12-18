@@ -1,15 +1,9 @@
-import os
 import uuid
 from datetime import datetime, timezone, date, timedelta
-from sqlalchemy import select, delete
+from sqlalchemy import delete
 
 import pytest
 from httpx import AsyncClient, ASGITransport
-
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
-os.environ.setdefault("CORS_ALLOW_ORIGINS", "http://localhost:3000")
-os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
-os.environ.setdefault("RATE_LIMIT_LOGIN_ATTEMPTS", "100")
 
 from app.main import app
 from app.database import AsyncSessionLocal
@@ -22,16 +16,11 @@ from app.services.notifications import (
 )
 
 
-async def _get_or_create_test_site() -> int:
+@pytest.fixture
+async def site_id():
+    """Keep predictions isolated from existing sites and previous test runs."""
     async with AsyncSessionLocal() as db:
-        existing = await db.execute(
-            select(models.Site.site_id).order_by(models.Site.site_id).limit(1)
-        )
-        row = existing.first()
-        if row:
-            return row[0]
         site = models.Site(
-            site_id=99999,
             name=f"Test Site {uuid.uuid4().hex[:8]}",
             latitude=49.0,
             longitude=16.0,
@@ -41,29 +30,18 @@ async def _get_or_create_test_site() -> int:
         )
         db.add(site)
         await db.commit()
-        await db.refresh(site)
-        return site.site_id
+        test_id = site.site_id
 
+    yield test_id
 
-async def _create_prediction(site_id: int, metric: str = "XC0", value: float = 80.0) -> None:
     async with AsyncSessionLocal() as db:
-        computed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        prediction = models.Prediction(
-            site_id=site_id,
-            date=date.today(),
-            metric=metric,
-            value=value,
-            computed_at=computed_at,
-            gfs_forecast_at=computed_at,
-        )
-        db.add(prediction)
+        await db.execute(delete(models.Prediction).where(models.Prediction.site_id == test_id))
+        await db.execute(delete(models.Site).where(models.Site.site_id == test_id))
         await db.commit()
 
 
 @pytest.mark.asyncio
-async def test_notifications_crud_and_event_flow():
-    site_id = await _get_or_create_test_site()
-
+async def test_notifications_crud_and_event_flow(site_id):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
         await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
@@ -110,7 +88,7 @@ async def test_notifications_crud_and_event_flow():
         assert any(n["notification_id"] == notification_id for n in list_resp.json())
 
     # Create prediction and evaluate notifications
-    await _create_prediction(site_id=site_id, value=70.0)
+    await _create_prediction_with_date(site_id, date.today(), value=0.7)
     async with AsyncSessionLocal() as db:
         events = await evaluate_and_queue_notifications(db)
         assert events
@@ -220,28 +198,25 @@ async def _cleanup_notification(notification_id: int) -> None:
         await db.commit()
 
 
-async def _get_user_id_by_email(email: str) -> int:
-    """Get user ID from email."""
+@pytest.fixture
+async def user_id():
+    email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
+        assert response.status_code == 200
+        registered_id = response.json()["user_id"]
+
+    yield registered_id
+
     async with AsyncSessionLocal() as db:
-        result = await db.execute(
-            select(models.User.user_id).where(models.User.email == email)
-        )
-        row = result.first()
-        return row[0] if row else None
+        await db.execute(delete(models.User).where(models.User.user_id == registered_id))
+        await db.commit()
 
 
 @pytest.mark.asyncio
-async def test_initial_notification_with_event_type():
+async def test_initial_notification_with_event_type(site_id, user_id):
     """Test that initial notifications include event_type in payload."""
-    site_id = await _get_or_create_test_site()
     forecast_date = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        login_resp = await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        token = login_resp.json()["access_token"]
-        user_id = await _get_user_id_by_email(email)
 
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0)
 
@@ -263,16 +238,9 @@ async def test_initial_notification_with_event_type():
 
 
 @pytest.mark.asyncio
-async def test_deterioration_notification():
+async def test_deterioration_notification(site_id, user_id):
     """Test that deterioration notifications are sent when conditions drop below threshold."""
-    site_id = await _get_or_create_test_site()
     forecast_date = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        user_id = await _get_user_id_by_email(email)
 
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0)
 
@@ -300,16 +268,9 @@ async def test_deterioration_notification():
 
 
 @pytest.mark.asyncio
-async def test_improvement_notification():
+async def test_improvement_notification(site_id, user_id):
     """Test that improvement notifications are sent when conditions improve significantly."""
-    site_id = await _get_or_create_test_site()
     forecast_date = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        user_id = await _get_user_id_by_email(email)
 
     # Set improvement_threshold to 15%
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0, improvement_threshold=15.0)
@@ -337,16 +298,9 @@ async def test_improvement_notification():
 
 
 @pytest.mark.asyncio
-async def test_no_improvement_notification_below_threshold():
+async def test_no_improvement_notification_below_threshold(site_id, user_id):
     """Test that improvement notifications are NOT sent for small improvements."""
-    site_id = await _get_or_create_test_site()
     forecast_date = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        user_id = await _get_user_id_by_email(email)
 
     # Set improvement_threshold to 15%
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0, improvement_threshold=15.0)
@@ -370,16 +324,9 @@ async def test_no_improvement_notification_below_threshold():
 
 
 @pytest.mark.asyncio
-async def test_fluctuation_scenario():
+async def test_fluctuation_scenario(site_id, user_id):
     """Test good → bad → good fluctuation generates multiple notifications."""
-    site_id = await _get_or_create_test_site()
     forecast_date = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        user_id = await _get_user_id_by_email(email)
 
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0, improvement_threshold=15.0)
 
@@ -422,17 +369,10 @@ async def test_fluctuation_scenario():
 
 
 @pytest.mark.asyncio
-async def test_cleanup_old_notified_forecasts():
+async def test_cleanup_old_notified_forecasts(site_id, user_id):
     """Test that old notified_forecasts records are cleaned up."""
-    site_id = await _get_or_create_test_site()
     old_date = date.today() - timedelta(days=7)
     today = date.today()
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        email = f"notify+{uuid.uuid4().hex[:8]}@example.com"
-        await ac.post("/auth/register", json={"email": email, "password": "StrongPass1!"})
-        await ac.post("/auth/login", json={"email": email, "password": "StrongPass1!"})
-        user_id = await _get_user_id_by_email(email)
 
     notification_id = await _create_test_notification(user_id, site_id, threshold=50.0)
 

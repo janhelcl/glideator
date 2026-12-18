@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List
 
 from .. import schemas, crud
-from ..database import AsyncSessionLocal
+from ..database import get_db
 from ..services.s2s_recommender import vector_search
 
 router = APIRouter(
@@ -11,10 +10,6 @@ router = APIRouter(
     tags=["site-to-site"],
     responses={404: {"description": "Not found"}},
 )
-
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
 
 @router.post("/recommendations", response_model=schemas.S2SRecommendationResponse)
 async def get_site_recommendations(

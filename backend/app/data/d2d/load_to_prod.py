@@ -11,7 +11,6 @@ from pathlib import Path
 
 try:
     import psycopg2
-    from psycopg2.extras import execute_values
     PSYCOPG2_AVAILABLE = True
 except ImportError:
     PSYCOPG2_AVAILABLE = False
@@ -34,11 +33,10 @@ def load_to_production_psycopg2(jsonl_path, database_url):
     """Load using psycopg2 COPY FROM with batching."""
     from jsonl_to_tsv import to_pg_array
     import json
-    import io
     import tempfile
     
     print(f"Starting conversion and load from {jsonl_path}...")
-    print(f"Connecting to production database via psycopg2...")
+    print("Connecting to production database via psycopg2...")
     print("This may take several minutes...")
     
     # Connect to database
@@ -112,7 +110,7 @@ def load_to_production_psql(jsonl_path, database_url):
     ]
     
     print(f"Starting conversion and load from {jsonl_path}...")
-    print(f"Connecting to production database via psql...")
+    print("Connecting to production database via psql...")
     print("This may take several minutes...")
     
     # Open subprocess for psql
@@ -273,7 +271,7 @@ if __name__ == "__main__":
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
         print("Error: DATABASE_URL not found in .env file or environment", file=sys.stderr)
-        print(f"Please create .env file with: DATABASE_URL=postgresql://user:pass@host:port/dbname", file=sys.stderr)
+        print("Please create .env file with: DATABASE_URL=postgresql://user:pass@host:port/dbname", file=sys.stderr)
         sys.exit(1)
     
     # Ensure psql-compatible URL (remove +psycopg2 if present)

@@ -3,6 +3,8 @@ import { parseMapCenter } from './mapLocation';
 describe('parseMapCenter', () => {
   it('does not turn missing coordinates into zeroes', () => {
     expect(parseMapCenter('')).toBeNull();
+    expect(parseMapCenter('?lat=&lng=14')).toBeNull();
+    expect(parseMapCenter('?lat=50&lng=%20')).toBeNull();
     expect(parseMapCenter('?date=2026-08-01&metric=XC0')).toBeNull();
     expect(parseMapCenter('?lat=50.0755')).toBeNull();
     expect(parseMapCenter('?lng=14.4378')).toBeNull();

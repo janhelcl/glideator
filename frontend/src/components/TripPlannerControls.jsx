@@ -51,6 +51,7 @@ const MetricStyleControl = ({
       {/* Button container */}
       <Box sx={{ position: 'relative', width: 'fit-content' }}>
         <IconButton
+          aria-label={title}
           onClick={handleClick}
           sx={{
             backgroundColor: 'white',
@@ -271,32 +272,23 @@ const DistanceMetricControl = ({
   onToggle,
   onDetectLocation,
   isDetectingLocation,
-  locationError,
   homeLocation,
   onLocationSourceChange
 }) => {
   const [localDistance, setLocalDistance] = useState(distanceState.km);
   const locationSource = distanceState.locationSource || 'current';
-  const hasHomeLocation = homeLocation && homeLocation.latitude && homeLocation.longitude;
+  const hasHomeLocation = homeLocation != null;
 
   useEffect(() => {
     setLocalDistance(distanceState.km);
   }, [distanceState.km]);
-
-  // Automatically try to get location when filter is enabled and no coords exist and source is 'current'
-  useEffect(() => {
-    if (distanceState.enabled && !distanceState.coords && !isDetectingLocation && locationSource === 'current') {
-      onDetectLocation();
-    }
-  }, [distanceState.enabled, distanceState.coords, isDetectingLocation, onDetectLocation, locationSource]);
 
   const handleLocationSourceChange = (source) => {
     if (source === 'home' && hasHomeLocation) {
       onLocationSourceChange(source, homeLocation);
     } else if (source === 'current') {
       onLocationSourceChange(source, null);
-      // Trigger geolocation detection
-      onDetectLocation();
+      if (!isDetectingLocation) onDetectLocation();
     }
   };
 
@@ -606,7 +598,7 @@ const TripPlannerControls = ({
 
   // Create home location object from profile
   const homeLocation = useMemo(() => {
-    if (profile?.home_lat && profile?.home_lon) {
+    if (profile?.home_lat != null && profile?.home_lon != null) {
       return { latitude: profile.home_lat, longitude: profile.home_lon };
     }
     return null;
@@ -660,9 +652,21 @@ const TripPlannerControls = ({
     }));
   }, [setState]);
 
-  const handleLocationDetect = () => {
-    detectLocation();
-  };
+  const { enabled, locationSource, coords } = state.distance;
+  useEffect(() => {
+    if (!enabled || locationSource !== 'current' || coords || isDetectingLocation) return;
+
+    // Wait for an explicit retry after a failed lookup, even if an old fix exists.
+    if (locationError) return;
+    if (detectedLocation) {
+      setState(prev => ({
+        ...prev,
+        distance: { ...prev.distance, coords: detectedLocation }
+      }));
+    } else {
+      detectLocation();
+    }
+  }, [enabled, locationSource, coords, isDetectingLocation, detectedLocation, locationError, detectLocation, setState]);
 
   // Handle location source change (home vs current)
   const handleLocationSourceChange = useCallback((source, coords) => {
@@ -676,16 +680,6 @@ const TripPlannerControls = ({
       }
     }));
   }, [setState]);
-
-  // Update coords when geolocation is detected (only if source is 'current')
-  React.useEffect(() => {
-    if (detectedLocation && state.distance.locationSource === 'current') {
-      setState(prev => ({
-        ...prev,
-        distance: { ...prev.distance, coords: detectedLocation, enabled: true }
-      }));
-    }
-  }, [detectedLocation, setState, state.distance.locationSource]);
 
   const handleAltitudeToggle = (enabled) => {
     setState(prev => ({
@@ -796,9 +790,8 @@ const TripPlannerControls = ({
                 distanceState={state.distance}
                 onDistanceChange={handleDistanceChange}
                 onToggle={handleDistanceToggle}
-                onDetectLocation={handleLocationDetect}
+                onDetectLocation={detectLocation}
                 isDetectingLocation={isDetectingLocation}
-                locationError={locationError}
                 homeLocation={homeLocation}
                 onLocationSourceChange={handleLocationSourceChange}
               />

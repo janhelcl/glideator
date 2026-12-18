@@ -44,6 +44,10 @@ test('copies a clean dated forecast URL from the global app bar', async ({ page 
   await expect(page.getByRole('heading', { name: 'Raná', level: 1 })).toBeVisible();
   await expect(page).toHaveTitle(/Raná: 52% chance of a 20\+ point flight/);
   await expect(page.getByText(`Chances of a Flight on ${date}`, { exact: true })).toBeVisible();
+  const dailyChart = page.getByRole('img', { name: `Chances of a Flight on ${date}`, exact: true });
+  const forecastChart = page.getByRole('img', { name: 'Chances of a 20+ Point Flight', exact: true });
+  await expect(dailyChart.locator('rect.bar')).toHaveCount(11);
+  await expect(forecastChart.locator('circle.dot')).toHaveCount(7);
   await expect(page.locator('meta[property="og:url"]').last()).toHaveAttribute(
     'content',
     'http://127.0.0.1:4173/details/1',
@@ -65,6 +69,18 @@ test('copies a clean dated forecast URL from the global app bar', async ({ page 
   await expect(page).toHaveURL(new RegExp(`/details/1\\?date=${date}&metric=XC20(?:&tab=forecast)?$`));
   await expect(page).toHaveTitle(/Raná: 52% chance of a 20\+ point flight/);
   await expect(page.getByRole('button', { name: 'Share forecast for Raná' })).toBeVisible();
+});
+
+test('plots monthly historical days for the selected XC threshold', async ({ page }) => {
+  await page.goto('/details/1?tab=season&metric=XC20');
+
+  const chart = page.getByRole('img', { name: 'Days with 20+ Point Flights, historical monthly averages' });
+  await expect(chart.locator('.x-axis .tick text')).toHaveText([
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ]);
+  await expect(chart.locator('.value-label')).toHaveText([
+    '0.0', '0.1', '0.5', '1.8', '3.7', '4.5', '4.2', '3.6', '2.1', '0.6', '0.1', '0.0',
+  ]);
 });
 
 test('shares a privacy-rounded forecast map state', async ({ page }) => {

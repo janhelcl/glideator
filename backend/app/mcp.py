@@ -1,12 +1,15 @@
 import unicodedata
-from datetime import datetime
-from typing import Dict, List, Literal, Optional
+from collections import defaultdict
+from datetime import date, datetime
+from pathlib import Path
+from typing import Annotated, Dict, List, Optional, get_args
+from urllib.parse import urlencode
 
 from mcp.server.fastmcp import FastMCP
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field, TypeAdapter
 
-from app import crud, schemas
+from app import crud, models, schemas
 from app.database import AsyncSessionLocal
 from app.mcp_analytics import track_mcp_tool
 from app.services import site_search, trip_planner_service
@@ -17,6 +20,57 @@ READ_ONLY_ANNOTATIONS = ToolAnnotations(
     destructiveHint=False,
     openWorldHint=False,
 )
+FORECAST_CHART_V1_URI = "ui://parra-glideator/forecast-chart-v1.html"
+FORECAST_CHART_URI = "ui://parra-glideator/forecast-chart-v2.html"
+SEASONALITY_CHART_URI = "ui://parra-glideator/seasonality-chart-v1.html"
+FORECAST_MAP_URI = "ui://parra-glideator/forecast-map-v1.html"
+TRIP_COMPARISON_URI = "ui://parra-glideator/trip-comparison-v1.html"
+MAP_RESOURCE_META = {
+    "ui": {
+        "prefersBorder": True,
+        "csp": {"resourceDomains": ["https://tile.openstreetmap.org"]},
+    },
+}
+CHART_RESOURCE_META = {"ui": {"prefersBorder": True, "csp": {}}}
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+class ChartDay(BaseModel):
+    date: date
+    probabilities: dict[schemas.XcMetric, float]
+
+
+class SiteForecastChart(BaseModel):
+    site_id: int
+    site_name: str
+    metric: schemas.XcMetric
+    selected_date: Optional[date]
+    days: list[ChartDay]
+
+
+class SeasonalityMonth(BaseModel):
+    month: Annotated[int, Field(ge=1, le=12)]
+    average_days: dict[schemas.XcMetric, float]
+
+
+class SiteSeasonalityChart(BaseModel):
+    site_id: int
+    site_name: str
+    metric: schemas.XcMetric
+    months: list[SeasonalityMonth]
+
+
+class ForecastMapSummary(BaseModel):
+    date: Optional[date]
+    metric: schemas.XcMetric
+    available_dates: list[date]
+    site_count: int
+    sites_with_forecast: int
+    focus_site_id: Optional[int]
+    map_url: str
 
 
 class PublicSiteResources(BaseModel):
@@ -54,9 +108,56 @@ mcp = FastMCP(
     # Remote MCP clients should not depend on an in-memory session surviving
     # proxies, reconnects, or deploys. JSON responses also avoid an SSE stream
     # for ordinary read-only tool calls.
+    # Match Uvicorn's public bind address. FastMCP's loopback default restricts
+    # Host headers to local addresses, including when mounted behind our proxy.
+    host="0.0.0.0",
     stateless_http=True,
     json_response=True,
 )
+
+
+@mcp.resource(
+    FORECAST_CHART_V1_URI,
+    name="forecast-chart-v1",
+    title="Parra-Glideator forecast chart",
+    mime_type="text/html;profile=mcp-app",
+    meta=CHART_RESOURCE_META,
+)
+def forecast_chart_v1_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("forecast_chart.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    FORECAST_CHART_URI,
+    name="forecast-chart",
+    title="Parra-Glideator forecast charts",
+    mime_type="text/html;profile=mcp-app",
+    meta=CHART_RESOURCE_META,
+)
+def forecast_chart_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("forecast_chart_v2.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    SEASONALITY_CHART_URI,
+    name="seasonality-chart",
+    title="Parra-Glideator seasonality chart",
+    mime_type="text/html;profile=mcp-app",
+    meta=CHART_RESOURCE_META,
+)
+def seasonality_chart_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("seasonality_chart_v1.html").read_text(encoding="utf-8")
+
+
+@mcp.resource(
+    FORECAST_MAP_URI,
+    name="forecast-map",
+    title="Parra-Glideator forecast map",
+    mime_type="text/html;profile=mcp-app",
+    meta=MAP_RESOURCE_META,
+)
+def forecast_map_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("forecast_map_v1.html").read_text(encoding="utf-8")
 
 
 @mcp.tool(title="Find paragliding sites", annotations=READ_ONLY_ANNOTATIONS)
@@ -130,6 +231,13 @@ async def get_site_resources(site_id: int) -> PublicSiteResources:
     return PublicSiteResources.model_validate(public_data)
 
 
+def _average_flight_days(stats: models.FlightStats) -> dict[schemas.XcMetric, float]:
+    return {
+        metric: getattr(stats, trip_planner_service.get_flight_stats_attr_for_metric(metric))
+        for metric in get_args(schemas.XcMetric)
+    }
+
+
 @mcp.tool(title="Get site seasonal statistics", annotations=READ_ONLY_ANNOTATIONS)
 @track_mcp_tool("get_site_seasonal_stats")
 async def get_site_seasonal_stats(site_id: int) -> Dict[str, Dict[str, float]]:
@@ -144,39 +252,54 @@ async def get_site_seasonal_stats(site_id: int) -> Dict[str, Dict[str, float]]:
     async with AsyncSessionLocal() as db:
         site_seasonal_stats = await crud.get_flight_stats_by_site_id(db, site_id)
 
-    month_names = {
-        1: "January",
-        2: "February",
-        3: "March",
-        4: "April",
-        5: "May",
-        6: "June",
-        7: "July",
-        8: "August",
-        9: "September",
-        10: "October",
-        11: "November",
-        12: "December",
+    return {
+        MONTH_NAMES[stats.month - 1]: {
+            f"days_over_{metric[2:]}XC_points_or_more": value
+            for metric, value in _average_flight_days(stats).items()
+        }
+        for stats in site_seasonal_stats
     }
 
-    result = {}
-    for stats in site_seasonal_stats:
-        month_name = month_names[stats.month]
-        result[month_name] = {
-            "days_over_0XC_points_or_more": stats.avg_days_over_0,
-            "days_over_10XC_points_or_more": stats.avg_days_over_10,
-            "days_over_20XC_points_or_more": stats.avg_days_over_20,
-            "days_over_30XC_points_or_more": stats.avg_days_over_30,
-            "days_over_40XC_points_or_more": stats.avg_days_over_40,
-            "days_over_50XC_points_or_more": stats.avg_days_over_50,
-            "days_over_60XC_points_or_more": stats.avg_days_over_60,
-            "days_over_70XC_points_or_more": stats.avg_days_over_70,
-            "days_over_80XC_points_or_more": stats.avg_days_over_80,
-            "days_over_90XC_points_or_more": stats.avg_days_over_90,
-            "days_over_100XC_points_or_more": stats.avg_days_over_100,
-        }
 
-    return result
+@mcp.tool(
+    title="Show site seasonality chart",
+    annotations=READ_ONLY_ANNOTATIONS,
+    meta={"ui": {"resourceUri": SEASONALITY_CHART_URI}},
+)
+@track_mcp_tool("show_site_seasonality_chart")
+async def show_site_seasonality_chart(
+    site_id: Annotated[int, Field(description="Parra-Glideator site ID. Use find_sites when unknown.")],
+    metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
+) -> Annotated[CallToolResult, SiteSeasonalityChart]:
+    """Use this when the user asks for a chart of a paragliding site's historical flying season.
+
+    Shows the historical average number of flight days per month at the selected XC threshold.
+    The widget can switch among all 11 thresholds. Use get_site_seasonal_stats for a data-only
+    lookup. Historical averages do not forecast conditions for a particular date.
+    """
+    async with AsyncSessionLocal() as db:
+        site = await crud.get_site(db, site_id)
+        if not site:
+            raise ValueError(f"No paragliding site found for site ID {site_id}")
+        monthly_stats = await crud.get_flight_stats_by_site_id(db, site_id)
+
+    months = [
+        SeasonalityMonth(month=stats.month, average_days=_average_flight_days(stats))
+        for stats in monthly_stats
+    ]
+    chart = SiteSeasonalityChart(site_id=site_id, site_name=site.name, metric=metric, months=months)
+    if months:
+        label = "any flight" if metric == "XC0" else f"{metric[2:]}+ XC points"
+        summary = [f"{site.name} · Historical average days per month with {label}"]
+        summary.extend(
+            f"{MONTH_NAMES[entry.month - 1]}  {entry.average_days[metric]:.1f} days" for entry in months
+        )
+    else:
+        summary = [f"No historical flight statistics are available for {site.name}."]
+    return CallToolResult(
+        content=[TextContent(type="text", text="\n".join(summary))],
+        structuredContent=chart.model_dump(mode="json"),
+    )
 
 
 @mcp.tool(title="Get site flight-potential forecast", annotations=READ_ONLY_ANNOTATIONS)
@@ -236,6 +359,125 @@ async def get_site_predictions(
     return result
 
 
+@mcp.tool(
+    title="Show site forecast chart",
+    annotations=READ_ONLY_ANNOTATIONS,
+    meta={"ui": {"resourceUri": FORECAST_CHART_URI}},
+)
+@track_mcp_tool("show_site_forecast_chart")
+async def show_site_forecast_chart(
+    site_id: Annotated[int, Field(description="Parra-Glideator site ID. Use find_sites when unknown.")],
+    metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
+    query_date: Annotated[Optional[date], Field(description="Initially selected date, in YYYY-MM-DD format.")] = None,
+) -> Annotated[CallToolResult, SiteForecastChart]:
+    """Use this when the user asks to show, plot, or visualize a paragliding site's forecast.
+
+    Shows a bar chart of all XC thresholds for a selected day and a line chart of the selected
+    threshold across the forecast dates, with interactive date and threshold controls.
+    Use get_site_predictions for a data-only lookup. A probability estimates flight activity and
+    does not determine whether flying is safe or legal.
+    """
+    async with AsyncSessionLocal() as db:
+        site = await crud.get_site(db, site_id)
+        if not site:
+            raise ValueError(f"No paragliding site found for site ID {site_id}")
+        predictions = await crud.get_predictions(db, site_id)
+
+    metrics = get_args(schemas.XcMetric)
+    by_date = defaultdict(dict)
+    for prediction in predictions:
+        if prediction.metric in metrics and 0 <= prediction.value <= 1:
+            by_date[prediction.date][prediction.metric] = prediction.value
+
+    days = [ChartDay(date=day, probabilities=values) for day, values in sorted(by_date.items())]
+    selected_date = query_date or (days[0].date if days else None)
+    chart = SiteForecastChart(
+        site_id=site_id, site_name=site.name, metric=metric, selected_date=selected_date, days=days
+    )
+    if days:
+        label = "any flight" if metric == "XC0" else f"{metric[2:]}+ XC points"
+        summary = [f"{site.name} · Forecast-derived chance of {label}"]
+        if selected_date not in by_date:
+            summary.append(f"No forecast is available for {selected_date.isoformat()}.")
+        for day in days:
+            value = day.probabilities.get(metric)
+            probability = "No data" if value is None else f"{int(value * 100 + 0.5)}%"
+            summary.append(f"{day.date.isoformat()}  {probability}")
+    else:
+        summary = [f"No flight activity forecast is currently available for {site.name}."]
+    summary.append("Check current weather and local conditions before flying.")
+    return CallToolResult(
+        content=[TextContent(type="text", text="\n".join(summary))],
+        structuredContent=chart.model_dump(mode="json"),
+    )
+
+
+@mcp.tool(
+    title="Show paragliding forecast map",
+    annotations=READ_ONLY_ANNOTATIONS,
+    meta={"ui": {"resourceUri": FORECAST_MAP_URI}},
+)
+@track_mcp_tool("show_forecast_map")
+async def show_forecast_map(
+    query_date: Annotated[Optional[date], Field(description="Initial forecast date in YYYY-MM-DD format.")] = None,
+    metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
+    focus_site_id: Annotated[Optional[int], Field(description="Optional site ID to center the map on.")] = None,
+) -> Annotated[CallToolResult, ForecastMapSummary]:
+    """Use this when the user wants to see paragliding flight potential on a map.
+
+    Shows color-coded probabilities for the same sites as the public Glideator map.
+    Users can switch forecast dates and XC thresholds or tap a site for its details.
+    If a user named a site to center on, resolve it with find_sites first.
+    Use plan_trip for ranked results or a distance-limited itinerary.
+    """
+    async with AsyncSessionLocal() as db:
+        sites = await crud.get_sites_with_predictions(db, limit=1000)
+
+    dates = sorted({prediction.date for site in sites for prediction in site.predictions})
+    selected_date = query_date or (dates[0] if dates else None)
+    focus = next((site for site in sites if site.site_id == focus_site_id), None)
+    if focus_site_id is not None and focus is None:
+        raise ValueError(f"No paragliding site found for site ID {focus_site_id}")
+
+    params = {"metric": metric}
+    if selected_date:
+        params["date"] = selected_date.isoformat()
+    if focus:
+        params.update(lat=f"{focus.latitude:.4f}", lng=f"{focus.longitude:.4f}", zoom="8")
+    map_url = f"https://www.parra-glideator.com/?{urlencode(params)}"
+    sites_with_forecast = sum(
+        any(prediction.date == selected_date for prediction in site.predictions) for site in sites
+    )
+    summary = ForecastMapSummary(
+        date=selected_date,
+        metric=metric,
+        available_dates=dates,
+        site_count=len(sites),
+        sites_with_forecast=sites_with_forecast,
+        focus_site_id=focus_site_id,
+        map_url=map_url,
+    )
+    if selected_date in dates:
+        message = f"Parra-Glideator {metric} forecast map for {selected_date}: {sites_with_forecast} sites with forecasts."
+    else:
+        period = f" for {selected_date}" if selected_date else ""
+        message = f"No map forecasts are available{period}."
+
+    # The widget gets the entire public date/threshold grid. Keep model-visible output compact.
+    fields = {
+        "site_id": True,
+        "name": True,
+        "latitude": True,
+        "longitude": True,
+        "predictions": {"__all__": {"date", "values"}},
+    }
+    return CallToolResult(
+        content=[TextContent(type="text", text=f"{message}\nOpen the map on Glideator: {map_url}")],
+        structuredContent=summary.model_dump(mode="json"),
+        _meta={"sites": [site.model_dump(mode="json", include=fields) for site in sites]},
+    )
+
+
 @mcp.tool(title="Get site takeoffs and landings", annotations=READ_ONLY_ANNOTATIONS)
 @track_mcp_tool("get_site_takeoffs_and_landings")
 async def get_site_takeoffs_and_landings(site_id: int) -> List[schemas.Spot]:
@@ -255,24 +497,27 @@ async def get_site_takeoffs_and_landings(site_id: int) -> List[schemas.Spot]:
     return adapter.validate_python(spots_models)
 
 
-@mcp.tool(title="Plan a paragliding trip", annotations=READ_ONLY_ANNOTATIONS)
+@mcp.resource(
+    TRIP_COMPARISON_URI,
+    name="trip-comparison",
+    title="Parra-Glideator trip comparison",
+    mime_type="text/html;profile=mcp-app",
+    meta=MAP_RESOURCE_META,
+)
+def trip_comparison_resource() -> str:
+    return Path(__file__).with_name("mcp_ui").joinpath("trip_comparison_v1.html").read_text(encoding="utf-8")
+
+
+@mcp.tool(
+    title="Plan a paragliding trip",
+    annotations=READ_ONLY_ANNOTATIONS,
+    meta={"ui": {"resourceUri": TRIP_COMPARISON_URI}},
+)
 @track_mcp_tool("plan_trip")
 async def plan_trip(
     start_date: str,
     end_date: str,
-    metric: Literal[
-        "XC0",
-        "XC10",
-        "XC20",
-        "XC30",
-        "XC40",
-        "XC50",
-        "XC60",
-        "XC70",
-        "XC80",
-        "XC90",
-        "XC100",
-    ] = "XC0",
+    metric: schemas.XcMetric = "XC0",
     user_latitude: Optional[float] = None,
     user_longitude: Optional[float] = None,
     max_distance_km: Optional[float] = None,
@@ -284,8 +529,12 @@ async def plan_trip(
 ) -> schemas.TripPlanResponse:
     """Use this when the user wants to compare or rank paragliding sites for specific dates.
 
+    The interactive comparison shows the first five returned sites on a map and lets the user
+    choose up to five from this page to compare daily estimates, sources, coverage and distance.
     Combines forecast-derived flight/XC potential for near-term dates with historical fallback data
-    and ranks matching sites. This is the primary tool for questions such as "Where should I look
+    and ranks matching sites by mean probability over available days. Flag partial coverage
+    when comparing sites. Unavailable days have null probability and sites without data are omitted.
+    This is the primary tool for questions such as "Where should I look
     at flying this weekend?" or "Which sites have the strongest 50-point XC signal next week?"
 
     Do not present the ranking as a safety or go/no-go recommendation. The user must still verify
@@ -297,7 +546,7 @@ async def plan_trip(
         metric: XC activity threshold to optimize, from XC0 through XC100 in 10-point steps.
         user_latitude: Optional origin latitude used for distance filtering/ranking.
         user_longitude: Optional origin longitude used for distance filtering/ranking.
-        max_distance_km: Optional maximum straight-line distance from the supplied origin.
+        max_distance_km: Maximum straight-line distance in km. Requires both origin coordinates.
         min_altitude_m: Optional minimum site altitude in metres.
         max_altitude_m: Optional maximum site altitude in metres.
         required_tags: Optional site tags such as "car", "lift", "shuttle", "Alps", or "flats".
@@ -312,14 +561,7 @@ async def plan_trip(
 
     if start > end:
         raise ValueError("start_date must be on or before end_date")
-    if (user_latitude is None) != (user_longitude is None):
-        raise ValueError("user_latitude and user_longitude must be supplied together")
-    if user_latitude is not None and not -90 <= user_latitude <= 90:
-        raise ValueError("user_latitude must be between -90 and 90")
-    if user_longitude is not None and not -180 <= user_longitude <= 180:
-        raise ValueError("user_longitude must be between -180 and 180")
-    if max_distance_km is not None and max_distance_km <= 0:
-        raise ValueError("max_distance_km must be greater than 0")
+    schemas.validate_trip_distance(user_latitude, user_longitude, max_distance_km)
     if min_altitude_m is not None and max_altitude_m is not None and min_altitude_m > max_altitude_m:
         raise ValueError("min_altitude_m must be on or below max_altitude_m")
     if offset < 0:

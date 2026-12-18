@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 import os
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import Optional
 
-from ..database import AsyncSessionLocal
+from ..database import get_db
+from ..dependencies import client_ip, require_user_id
 from .. import models, schemas
 from ..security import (
     hash_password,
@@ -53,21 +54,13 @@ def apply_attempt_rate_limit(action: str, *, email: str, ip: str, max_attempts_e
         logging.getLogger(__name__).exception("Rate limiting unavailable for %s", action)
 
 
-async def get_db():
-    async with AsyncSessionLocal() as session:
-        yield session
-
-
 @router.post("/register", response_model=schemas.UserOut)
 async def register(user: schemas.UserCreate, request: Request, db: AsyncSession = Depends(get_db)):
     email = normalize_email(user.email)
-    forwarded_for = request.headers.get("x-forwarded-for", "")
-    client_ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else None
-    ip = client_ip or (request.client.host if request.client else "unknown")
     apply_attempt_rate_limit(
         "register",
         email=email,
-        ip=ip,
+        ip=client_ip(request),
         max_attempts_env=RATE_LIMIT_REGISTER_ATTEMPTS,
         default_attempts="5",
     )
@@ -89,14 +82,11 @@ async def login(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    forwarded_for = request.headers.get("x-forwarded-for", "")
-    client_ip = forwarded_for.split(",", 1)[0].strip() if forwarded_for else None
-    ip = client_ip or (request.client.host if request.client else "unknown")
     email = normalize_email(creds.email)
     apply_attempt_rate_limit(
         "login",
         email=email,
-        ip=ip,
+        ip=client_ip(request),
         max_attempts_env=RATE_LIMIT_LOGIN_ATTEMPTS,
         default_attempts="5",
     )
@@ -120,23 +110,8 @@ async def login(
     return schemas.TokenOut(access_token=access)
 
 
-def get_current_user_from_token(token: str, db: AsyncSession) -> models.User:
-    payload = decode_token(token)
-    if not payload or "sub" not in payload:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user_id = int(payload["sub"])  # type: ignore
-    return db.get(models.User, user_id)  # type: ignore
-
-
 @router.get("/me", response_model=schemas.UserOut)
-async def me(authorization: Optional[str] = Header(default=None), db: AsyncSession = Depends(get_db)):
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=401, detail="Missing bearer token")
-    token = authorization.split(" ", 1)[1]
-    payload = decode_token(token)
-    if not payload or "sub" not in payload:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user_id = int(payload["sub"])  # type: ignore
+async def me(user_id: int = Depends(require_user_id), db: AsyncSession = Depends(get_db)):
     user = await db.get(models.User, user_id)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid token")
