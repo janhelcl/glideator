@@ -47,6 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
         "benchmark",
         help="Run reference, candidate and promotion as one benchmark workflow",
     )
+    benchmark.add_argument("--check-only", action="store_true",
+                           help="Validate benchmark inputs offline and exit")
     benchmark.add_argument("task", choices=["xc"])
     benchmark.add_argument("--config", required=True, help="Candidate config")
     benchmark.add_argument("--reference-config", required=True)
@@ -161,6 +163,11 @@ def main() -> None:
         require_sections(
             reference_config, "data", "evaluation", "reference", "artifact", "tracking"
         )
+        if args.check_only:
+            from .xc.promotion import validate_benchmark
+
+            print(json.dumps(validate_benchmark(config, reference_config), indent=2))
+            return
         from .xc.workflow import run_xc_benchmark_workflow
 
         report = run_xc_benchmark_workflow(config, reference_config)

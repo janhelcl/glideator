@@ -34,6 +34,8 @@ def log_experiment(
     tracking_uri = os.getenv(uri_env) or tracking.get(
         "default_tracking_uri", "sqlite:///mlruns/mlflow.db"
     )
+    if tracking_uri == "sqlite:///mlruns/mlflow.db":
+        Path("mlruns").mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(tracking.get("experiment_name", f"glideator-{config['task']}"))
 

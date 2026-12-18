@@ -23,3 +23,12 @@ def test_require_sections_is_command_specific() -> None:
     require_sections(config, "artifact")
     with pytest.raises(ValueError, match="Missing config sections: model, tracking"):
         require_sections(config, "model", "artifact", "tracking")
+
+
+def test_invalid_config_shapes(tmp_path):
+    path = tmp_path / "invalid.yaml"
+    path.write_text("- task\n")
+    with pytest.raises(TypeError, match="mapping"):
+        load_config(path)
+    with pytest.raises(TypeError, match="mapping"):
+        require_sections({"artifact": None}, "artifact")

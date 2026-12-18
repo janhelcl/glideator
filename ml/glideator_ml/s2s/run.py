@@ -6,10 +6,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..provenance import provenance, verify_backfill
 from ..tracking import log_experiment
 from .artifact import S2SArtifact
-from .candidate_attention import fit_candidate_attention
 from .asymmetric import fit_asymmetric
+from .candidate_attention import fit_candidate_attention
 from .data import (
     dataset_fingerprint,
     events_fingerprint,
@@ -298,6 +299,7 @@ def run_s2s(config: dict[str, Any]) -> dict[str, Any]:
     )
     report_path = output_dir / "evaluation.json"
     report = {
+        **provenance(config, [artifact_path]),
         "task": "s2s",
         "benchmark_id": benchmark_id,
         "benchmark": benchmark_metadata,
@@ -342,6 +344,7 @@ def backfill_s2s_tracking(config: dict[str, Any]) -> dict[str, Any]:
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if report.get("mlflow_run_id"):
         return report
+    verify_backfill(config, report, [artifact_path])
 
     run_id = log_experiment(
         config=config,

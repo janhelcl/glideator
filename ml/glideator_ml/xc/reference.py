@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 from datetime import datetime, timezone
@@ -10,6 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ..provenance import file_sha256
 from ..tracking import log_experiment
 from .benchmark import XCFeatureContract, frame_fingerprint, split_temporal
 from .data import load_xc_data
@@ -25,14 +25,6 @@ def _git_sha() -> str:
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
-
-
-def _file_sha256(path: Path) -> str:
-    hasher = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            hasher.update(chunk)
-    return f"sha256:{hasher.hexdigest()}"
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -69,7 +61,7 @@ def run_xc_onnx_reference(
     onnx_path = Path(reference_config["onnx_path"])
     if not onnx_path.is_file():
         raise FileNotFoundError(f"Missing XC ONNX reference artifact: {onnx_path}")
-    onnx_fingerprint = _file_sha256(onnx_path)
+    onnx_fingerprint = file_sha256(onnx_path)
 
     probabilities = score_onnx(onnx_path, split.evaluation, features)
     targets = split.evaluation[list(TARGET_NAMES)].to_numpy(dtype=np.float32)

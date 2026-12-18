@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,6 @@ import torch
 from .benchmark import XCFeatureContract
 from .model import ExpandedGlideatorNet
 from .preprocessing import DATE_FEATURES
-
 
 ONNX_INPUT_NAMES = (
     "weather_9",
@@ -178,16 +177,18 @@ def verify_onnx_parity(
 
     if frame.empty:
         raise ValueError("Cannot verify XC ONNX parity on an empty frame")
+    if not sample_sizes or any(int(size) <= 0 for size in sample_sizes):
+        raise ValueError("ONNX parity requires positive sample sizes")
     max_abs = 0.0
     max_rel = 0.0
     checked_rows = 0
     for requested in sample_sizes:
         count = min(int(requested), len(frame))
-        if count <= 0:
-            continue
         sample = frame.iloc[:count]
         expected = pytorch_predictions(model, sample, features)
         actual = score_onnx(onnx_path, sample, features)
+        if not (np.isfinite(expected).all() and np.isfinite(actual).all()):
+            raise ValueError("Non-finite ONNX parity predictions")
         absolute = np.abs(expected - actual)
         relative = absolute / np.maximum(np.abs(expected), atol)
         max_abs = max(max_abs, float(absolute.max(initial=0.0)))

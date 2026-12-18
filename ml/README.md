@@ -56,6 +56,12 @@ MLflow defaults to the local SQLite store under mlruns/. A remote tracking serve
 export MLFLOW_TRACKING_URI='http://localhost:5000'
 ~~~
 
+## Offline verification
+
+The [XC offline check](docs/xc/README.md#frozen-candidate-and-offline-checks) validates the frozen candidate and served reference together. The original full-year migration configs remain available for historical reproducibility. Use the January–November pair for the frozen candidate.
+
+New S2S and XC training reports record SHA-256 fingerprints of their input configuration and saved artifacts. Backfill checks these before logging an untracked bundle. The tracking destination and output directory may change. Older reports receive task, benchmark and seed checks where available.
+
 ## Running experiments
 
 The CLI is intentionally thin:

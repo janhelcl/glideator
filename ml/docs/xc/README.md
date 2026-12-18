@@ -37,7 +37,23 @@ XC now has an executable experiment path under `glideator_ml.xc`:
 
 TorchRec is no longer required. The replacement full-rank `CrossNet` keeps the legacy equation, parameter names and state-dict shapes so production weights can be represented by the migrated model.
 
-## Benchmark: `xc-temporal-2024-v1`
+## Frozen candidate and offline checks
+
+The [conventional MLP](../decisions/0013-xc-freeze-optimized-conventional-benchmark.md) remains the candidate after the [shared level encoder review](../decisions/0017-xc-reject-shared-level-mlp.md). Its benchmark is `xc-temporal-2024-jan-nov-v1`, with evaluation from January 1 through November 30, 2024. The architecture screen leaves ONNX export disabled. The promotion pair preserves its data and model settings, enables export and uses separate output directories.
+
+From `ml/`, check the pair without database access, tracking, inference or training.
+
+~~~bash
+glideator-ml benchmark xc --check-only \
+  --config configs/xc/promotion/conventional_mlp.yaml \
+  --reference-config configs/xc/promotion/served_reference.yaml
+~~~
+
+This checks the shared query and benchmark ID, policy rules, parity settings, file locations and presence of the served model. Removing `--check-only` starts a real benchmark. The check gives no evidence about model quality or numerical parity.
+
+For an existing pair of reports, `glideator-ml compare xc --config configs/xc/promotion/conventional_mlp.yaml` verifies the candidate configuration and both ONNX file hashes before recording eligibility. It requires a fingerprinted candidate report. Historical reports without those hashes remain useful for research but cannot establish artifact identity. Only use the output after a successful invocation. Exit code 2 means the gate failed.
+
+## Historical full-year benchmark `xc-temporal-2024-v1`
 
 The stable XC benchmark deliberately replaces the old nondeterministic `is_validation` flag:
 
@@ -189,16 +205,9 @@ Production serving has **not** moved. The backend still loads `backend/app/model
 
 The migrated architecture can reconstruct the current production state directly from ONNX without TorchRec. Legacy full-object PyTorch pickles remain tied to the old module path and are not the promotion format.
 
-## What remains
+## Cutover status
 
-The remaining migration steps are operational:
-
-1. run the combined `benchmark xc` workflow against the real analytics database and record both runs in MLflow;
-2. inspect `promotion.json`; tune/reproduce the candidate if the strict migration gate fails;
-3. switch the backend artifact only after the gate passes;
-4. retire the notebook/`net/` training path after production cutover.
-
-The Render production database is not the analytics source: it retains the historical 231-value weather vectors used by D2D, but not the daily `max_points` labels required by this benchmark. The real benchmark therefore still needs the analytics/training database exposed through `ML_DATABASE_URL`.
+The frozen candidate still needs a separately authorized comparison with the served model and an explicit production decision. Keep the legacy training and serving paths until cutover. The analytics database supplies the daily `max_points` labels required for a real comparison.
 
 ## Legacy sources
 

@@ -100,3 +100,23 @@ def test_backfill_rejects_disabled_tracking(tmp_path, monkeypatch):
 
     with pytest.raises(RuntimeError, match="tracking is disabled"):
         run.backfill_s2s_tracking(_config(tmp_path))
+
+
+def test_backfill_rejects_stale_inputs_before_tracking(tmp_path, monkeypatch):
+    from glideator_ml.provenance import provenance
+
+    config = _config(tmp_path)
+    model = tmp_path / "model.pkl"
+    model.write_bytes(b"original")
+    report = {**_report(), **provenance(config, [model])}
+    (tmp_path / "evaluation.json").write_text(json.dumps(report))
+    monkeypatch.setattr(
+        run, "log_experiment", lambda **kwargs: pytest.fail("unexpected tracking")
+    )
+    config["model"]["seed"] += 1
+    with pytest.raises(ValueError, match="config_sha256"):
+        run.backfill_s2s_tracking(config)
+    config["model"]["seed"] -= 1
+    model.write_bytes(b"other")
+    with pytest.raises(ValueError, match="artifact_sha256"):
+        run.backfill_s2s_tracking(config)

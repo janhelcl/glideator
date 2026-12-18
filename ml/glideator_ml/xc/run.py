@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 import torch
 
+from ..provenance import provenance, verify_backfill
 from ..tracking import log_experiment
 from .benchmark import XCFeatureContract, frame_fingerprint, split_temporal
 from .data import load_xc_data
@@ -188,6 +189,7 @@ def run_xc(
 
     report: dict[str, Any] = {
         **metadata,
+        **provenance(config, [path for path in artifact_paths if path != report_path]),
         "feature_contract": features.as_dict(),
         "model": {
             "name": str(model_config.get("name", "expanded")),
@@ -229,6 +231,7 @@ def backfill_xc_tracking(config: dict[str, Any]) -> dict[str, Any]:
         if not onnx_path.is_file():
             raise FileNotFoundError(f"Missing XC ONNX artifact: {onnx_path}")
         artifacts.append(onnx_path)
+    verify_backfill(config, report, [path for path in artifacts if path != report_path])
     run_id = log_experiment(
         config=config,
         metrics=report["metrics"],
