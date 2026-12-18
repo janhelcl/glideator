@@ -25,7 +25,6 @@ from .routers import (
     trip_planning,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from .admin_migration import migrate_verified_admin
 from .security import get_jwt_secret, is_production
 
 from .services.sites_loader import load_sites_from_csv
@@ -55,7 +54,6 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     async with AsyncExitStack() as stack:
         # Setup database and load initial data
-        migrate_verified_admin()
         startup_logic()
         # Start MCP Streamable HTTP session manager
         await stack.enter_async_context(mcp.session_manager.run())

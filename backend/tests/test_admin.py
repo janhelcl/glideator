@@ -78,32 +78,3 @@ async def test_forecast_check_queues_existing_celery_task(monkeypatch):
 
     assert result.task_id == "task-123"
     assert calls == ["app.celery_app.check_and_trigger_forecast_processing"]
-
-
-def test_migration_binds_to_existing_account(monkeypatch):
-    import hashlib
-    import uuid
-    from app.admin_migration import migrate_verified_admin
-    from app.database import SessionLocal
-    from app.models import User
-
-    with SessionLocal.begin() as db:
-        user = User(email=f"{uuid.uuid4()}@example.com", password_hash="disabled")
-        db.add(user)
-        db.flush()
-        user_id = user.user_id
-        identity = f"{user_id}:{user.email}:{int(user.created_at.timestamp() * 1000000)}"
-    try:
-        monkeypatch.setenv("ADMIN_MIGRATION_FINGERPRINT", f"{user_id}:wrong")
-        with pytest.raises(RuntimeError, match="mismatch"):
-            migrate_verified_admin()
-        with SessionLocal() as db:
-            assert db.get(User, user_id).role == "user"
-        monkeypatch.setenv("ADMIN_MIGRATION_FINGERPRINT", f"{user_id}:{hashlib.sha256(identity.encode()).hexdigest()}")
-        migrate_verified_admin()
-        migrate_verified_admin()
-        with SessionLocal() as db:
-            assert db.get(User, user_id).role == "admin"
-    finally:
-        with SessionLocal.begin() as db:
-            db.delete(db.get(User, user_id))
