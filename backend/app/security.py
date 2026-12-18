@@ -1,8 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import uuid
+import secrets
 from typing import Optional
 
-from jose import jwt
+import jwt
 from passlib.context import CryptContext
 import os
 
@@ -14,21 +15,7 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-def get_admin_emails() -> set[str]:
-    raw = os.getenv("ADMIN_EMAILS", "")
-    return {
-        normalize_email(email)
-        for email in raw.split(",")
-        if email.strip()
-    }
-
-
-def is_admin_identity(*, email: str, role: str) -> bool:
-    return role == "admin" or normalize_email(email) in get_admin_emails()
-
-
-def effective_role(*, email: str, role: str) -> str:
-    return "admin" if is_admin_identity(email=email, role=role) else role
+_local_secret = secrets.token_urlsafe(32)
 
 
 def get_app_env() -> str:
@@ -42,11 +29,13 @@ def is_production() -> bool:
 def get_jwt_secret() -> str:
     secret = os.getenv("JWT_SECRET_KEY")
     if secret:
+        if is_production() and len(secret.strip().encode()) < 32:
+            raise RuntimeError("JWT_SECRET_KEY must contain at least 32 bytes in production")
         return secret
     if is_production():
         raise RuntimeError("JWT_SECRET_KEY must be set in production")
     # Development-only fallback for local iteration.
-    return "dev-insecure-secret-change-me"
+    return _local_secret
 
 
 def hash_password(password: str) -> str:
@@ -62,6 +51,7 @@ def create_access_token(subject: str, expires_minutes: int = 15) -> str:
         "sub": subject,
         "iat": datetime.now(timezone.utc),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=expires_minutes),
+        "typ": "access",
         "jti": uuid.uuid4().hex,
     }
     return jwt.encode(to_encode, get_jwt_secret(), algorithm="HS256")
@@ -77,9 +67,15 @@ def create_refresh_token(subject: str, expires_days: int = 30) -> str:
     return jwt.encode(to_encode, get_jwt_secret(), algorithm="HS256")
 
 
-def decode_token(token: str) -> Optional[dict]:
+def decode_token(token: str, *, expected_type: str = "access") -> Optional[dict]:
     try:
-        return jwt.decode(token, get_jwt_secret(), algorithms=["HS256"])  # type: ignore
+        payload = jwt.decode(
+            token, get_jwt_secret(), algorithms=["HS256"],
+            options={"require": ["exp", "sub", "iat"]},
+        )
+        if payload.get("typ") != expected_type or not 0 < int(payload["sub"]) <= 2**31 - 1:
+            return None
+        return payload
     except Exception:
         return None
 
@@ -99,9 +95,11 @@ def get_refresh_token_exp_days() -> int:
 
 
 def is_cookie_secure() -> bool:
+    if is_production():
+        return True
     value = os.getenv("JWT_COOKIE_SECURE")
     if value is not None:
         return value.lower() == "true"
-    return is_production()
+    return False
 
 

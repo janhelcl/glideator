@@ -13,7 +13,6 @@ from ..security import (
     create_access_token,
     create_refresh_token,
     decode_token,
-    effective_role,
     get_access_token_exp_minutes,
     get_refresh_token_exp_days,
     is_cookie_secure,
@@ -22,7 +21,11 @@ from ..security import (
 from ..cache import get_redis_client
 
 
-router = APIRouter(prefix="/auth", tags=["Auth"])
+async def prevent_auth_caching(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/auth", tags=["Auth"], dependencies=[Depends(prevent_auth_caching)])
 
 
 RATE_LIMIT_WINDOW_MINUTES = "RATE_LIMIT_WINDOW_MINUTES"
@@ -92,7 +95,7 @@ async def login(
     )
     result = await db.execute(select(models.User).where(models.User.email == email))
     db_user: Optional[models.User] = result.scalar_one_or_none()
-    if not db_user or not verify_password(creds.password, db_user.password_hash):
+    if not db_user or not db_user.is_active or not verify_password(creds.password, db_user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     access = create_access_token(subject=str(db_user.user_id), expires_minutes=get_access_token_exp_minutes())
     refresh_days = get_refresh_token_exp_days()
@@ -119,7 +122,7 @@ async def me(user_id: int = Depends(require_user_id), db: AsyncSession = Depends
         user_id=user.user_id,
         email=user.email,
         is_active=user.is_active,
-        role=effective_role(email=user.email, role=user.role),
+        role=user.role,
     )
 
 
@@ -128,7 +131,7 @@ async def refresh(request: Request, db: AsyncSession = Depends(get_db)):
     cookie = request.cookies.get("refresh_token")
     if not cookie:
         raise HTTPException(status_code=401, detail="Missing refresh token")
-    payload = decode_token(cookie)
+    payload = decode_token(cookie, expected_type="refresh")
     if not payload or payload.get("typ") != "refresh" or "sub" not in payload:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
     user_id = int(payload["sub"])

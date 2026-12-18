@@ -1,7 +1,7 @@
 import React from 'react';
 import { PassThrough } from 'stream';
 import { renderToPipeableStream } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom/server';
+import { StaticRouter } from 'react-router-dom';
 import {
   dehydrate,
   HydrationBoundary,

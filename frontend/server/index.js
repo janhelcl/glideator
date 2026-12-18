@@ -1,5 +1,6 @@
 'use strict';
 
+const { createHash } = require('crypto');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const http = require('http');
@@ -63,24 +64,22 @@ const serializeState = (value) => JSON.stringify(value)
   .replace(/\u2028/g, '\\u2028')
   .replace(/\u2029/g, '\\u2029');
 
-const injectSsrMarkup = (template, { html, dehydratedState, head }) => {
-  let document = template;
+const stateSource = (state) => `window.__REACT_QUERY_STATE__=${serializeState(state)};`;
 
+const contentPolicy = (script = '') => {
+  const hash = script ? ` 'sha256-${createHash('sha256').update(script).digest('base64')}'` : '';
+  return `script-src 'self'${hash}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`;
+};
+
+const injectSsrMarkup = (template, { html, dehydratedState, head }, script = stateSource(dehydratedState)) => {
+  let document = template;
   if (head.includes('<title')) {
     document = document.replace(/<title>[\s\S]*?<\/title>/i, '');
   }
-  document = document.replace('</head>', `${head}</head>`);
-
-  const rootMarkup = `<div id="root">${html}</div>`;
-  if (document.includes('<div id="root"></div>')) {
-    document = document.replace('<div id="root"></div>', rootMarkup);
-  } else {
-    document = document.replace(/<div id="root"\s*><\/div>/i, rootMarkup);
-  }
-
-  const stateScript = `<script>window.__REACT_QUERY_STATE__=${serializeState(dehydratedState)};</script>`;
-  document = document.replace(rootMarkup, `${rootMarkup}${stateScript}`);
-  return document;
+  // Callback replacements keep $ sequences in rendered data literal.
+  document = document.replace('</head>', () => `${head}</head>`);
+  return document.replace(/<div id="root"\s*><\/div>/i,
+    () => `<div id="root">${html}</div><script>${script}</script>`);
 };
 
 const safeStaticPath = (pathname) => {
@@ -129,9 +128,8 @@ const serveStaticFile = async (request, response, pathname) => {
   return true;
 };
 
-const proxyRequest = (request, response, { stripApiPrefix = false } = {}) => {
+const proxyRequest = (request, response, incoming, { stripApiPrefix = false } = {}) => {
   const backend = new URL(BACKEND_API_URL);
-  const incoming = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
   let pathname = incoming.pathname;
 
   if (stripApiPrefix) {
@@ -204,8 +202,14 @@ const serveOpenAIAppsChallenge = (request, response) => {
   response.end(request.method === 'HEAD' ? undefined : token);
 };
 
-const server = http.createServer(async (request, response) => {
-  const requestUrl = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+const handleRequest = async (request, response) => {
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (!request.url.startsWith('/') || request.url.startsWith('//') || request.url.includes('\\')) {
+    response.writeHead(400).end();
+    return;
+  }
+  const requestUrl = new URL(request.url, 'http://localhost');
   const { pathname } = requestUrl;
 
   if (pathname === '/health') {
@@ -223,15 +227,16 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (pathname === '/api' || pathname.startsWith('/api/')) {
-    proxyRequest(request, response, { stripApiPrefix: true });
+    proxyRequest(request, response, requestUrl, { stripApiPrefix: true });
     return;
   }
 
   if (pathname === '/mcp' || pathname.startsWith('/mcp/')) {
-    proxyRequest(request, response);
+    proxyRequest(request, response, requestUrl);
     return;
   }
 
+  response.setHeader('Content-Security-Policy', contentPolicy());
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (await serveStaticFile(request, response, pathname)) return;
 
@@ -244,7 +249,9 @@ const server = http.createServer(async (request, response) => {
       const template = await getIndexTemplate();
       const renderPage = await getRenderPage();
       const rendered = await renderPage(`${pathname}${requestUrl.search}`);
-      const document = injectSsrMarkup(template, rendered);
+      const script = stateSource(rendered.dehydratedState);
+      const document = injectSsrMarkup(template, rendered, script);
+      response.setHeader('Content-Security-Policy', contentPolicy(script));
 
       response.statusCode = rendered.statusCode;
       response.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -265,6 +272,14 @@ const server = http.createServer(async (request, response) => {
 
   response.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify({ detail: 'Not found' }));
+};
+
+const server = http.createServer((request, response) => {
+  handleRequest(request, response).catch((error) => {
+    console.error('Frontend request failed', error.code);
+    if (!response.headersSent) response.writeHead(500);
+    response.end();
+  });
 });
 
 server.listen(PORT, HOST, () => {

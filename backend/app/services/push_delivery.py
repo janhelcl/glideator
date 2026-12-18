@@ -4,9 +4,16 @@ import os
 from dataclasses import dataclass
 from typing import Dict, Optional
 
+import requests
 from pywebpush import WebPushException, webpush
 
 from ..models import PushSubscription
+from ..push_endpoints import validate_push_endpoint
+
+
+class PushSession(requests.Session):
+    def post(self, url, **kwargs):
+        return super().post(url, allow_redirects=False, **kwargs)
 
 
 class PushConfigError(RuntimeError):
@@ -58,6 +65,11 @@ async def send_web_push(
     if not subscription.endpoint or not subscription.p256dh or not subscription.auth:
         raise PushDeliveryError("Subscription is missing required endpoint or keys.")
 
+    try:
+        validate_push_endpoint(subscription.endpoint)
+    except ValueError as exc:
+        raise PushDeliveryError("Unsupported push service endpoint") from exc
+
     vapid_config = config or get_vapid_configuration()
     subscription_info = {
         "endpoint": subscription.endpoint,
@@ -71,13 +83,16 @@ async def send_web_push(
 
     def _send():
         try:
-            webpush(
-                subscription_info=subscription_info,
-                data=data,
-                vapid_private_key=vapid_config.private_key,
-                vapid_claims={"sub": vapid_config.subject},
-                ttl=ttl,
-            )
+            with PushSession() as session:
+                webpush(
+                    requests_session=session,
+                    timeout=10,
+                    subscription_info=subscription_info,
+                    data=data,
+                    vapid_private_key=vapid_config.private_key,
+                    vapid_claims={"sub": vapid_config.subject},
+                    ttl=ttl,
+                )
         except WebPushException as exc:
             raise PushDeliveryError(str(exc)) from exc
 

@@ -4,18 +4,11 @@ Glideator includes a private operator cockpit at `/admin` for the single project
 
 ## Access
 
-The dashboard uses the normal Glideator login and access-token flow. A user is treated as an administrator when either:
-
-- the `users.role` database column is `admin`; or
-- the normalized email appears in the comma-separated `ADMIN_EMAILS` environment variable.
-
-For the current single-admin setup, configure the backend web service on Render with:
-
-```text
-ADMIN_EMAILS=<the email used for the Glideator account>
-```
-
-Log out and back in after changing the variable so `/auth/me` refreshes the effective role shown to the frontend.
+The dashboard requires an active account with `users.role` set to `admin`.
+Before deploying, independently verify the operator's account ID and assign that
+account the database role. Registration does not verify email ownership, so
+`ADMIN_EMAILS` no longer grants access. Review existing administrators and
+sign in again to refresh the dashboard.
 
 ## Included workflows
 

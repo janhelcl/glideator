@@ -52,7 +52,7 @@ async def test_notifications_crud_and_event_flow(site_id):
 
         # Register push subscription
         sub_payload = {
-            "endpoint": f"https://push.example.com/{uuid.uuid4().hex}",
+            "endpoint": f"https://fcm.googleapis.com/fcm/send/{uuid.uuid4().hex}",
             "p256dh": uuid.uuid4().hex,
             "auth": uuid.uuid4().hex[:22],
             "client_info": {"agent": "pytest"},

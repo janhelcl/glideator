@@ -25,7 +25,8 @@ from .routers import (
     trip_planning,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from .security import is_production
+from .admin_migration import migrate_verified_admin
+from .security import get_jwt_secret, is_production
 
 from .services.sites_loader import load_sites_from_csv
 from .services.site_aliases_loader import load_site_aliases_from_csv
@@ -54,6 +55,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     async with AsyncExitStack() as stack:
         # Setup database and load initial data
+        migrate_verified_admin()
         startup_logic()
         # Start MCP Streamable HTTP session manager
         await stack.enter_async_context(mcp.session_manager.run())
@@ -142,6 +144,9 @@ def startup_logic():
         logger.info("Data loading and task submission sequence completed.") # Modified log
     except Exception as e:
         logger.error(f"Error during startup sequence: {str(e)}", exc_info=True) # Add traceback logging
+
+if is_production():
+    get_jwt_secret()  # Fail startup before serving requests with an invalid signing key.
 
 docs_enabled = not is_production() or os.getenv("ENABLE_API_DOCS", "false").lower() == "true"
 

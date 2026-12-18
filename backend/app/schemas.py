@@ -4,6 +4,7 @@ from datetime import date, datetime
 import math
 import os
 
+from .push_endpoints import validate_push_endpoint
 from .security import normalize_email
 
 XcMetric = Literal['XC0', 'XC10', 'XC20', 'XC30', 'XC40', 'XC50', 'XC60', 'XC70', 'XC80', 'XC90', 'XC100']
@@ -350,7 +351,10 @@ class PushSubscriptionBase(BaseModel):
 
 
 class PushSubscriptionCreate(PushSubscriptionBase):
-    pass
+    @field_validator("endpoint")
+    @classmethod
+    def trusted_endpoint(cls, value: str) -> str:
+        return validate_push_endpoint(value)
 
 
 class PushSubscriptionOut(PushSubscriptionBase):

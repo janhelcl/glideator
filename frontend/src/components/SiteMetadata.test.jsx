@@ -55,6 +55,16 @@ describe('SiteMetadata', () => {
       .toBe(`${window.location.origin}/logo512.png`);
   });
 
+  it('escapes script delimiters in structured data', async () => {
+    const name = 'Site </script> $&';
+    renderMetadata({ siteInfo: { site_name: name } });
+    await waitFor(() => {
+      const data = document.querySelector('script[type="application/ld+json"]').textContent;
+      expect(data).not.toContain('<');
+      expect(JSON.parse(data).name).toBe(name);
+    });
+  });
+
   it('describes the selected site section', async () => {
     renderMetadata({ selectedTab: 'season', selectedMetric: 'XC20' });
 

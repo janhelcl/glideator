@@ -6,7 +6,7 @@ A brief description of the backend service for the Glideator project, built with
 
 - Docker
 - Docker Compose
-- Python 3.10
+- Python 3.11
 - Git
 
 ## Core Technologies
@@ -204,3 +204,11 @@ The backend includes a Model Context Protocol (MCP) server that enables AI assis
 - **Trip Planning**: Find optimal sites for specific date ranges with customizable filters
 
 `http://localhost:8000/mcp`
+
+## Security rollout
+
+- Set `APP_ENV=production` and provision a random `JWT_SECRET_KEY` with at least 32 bytes before starting the web service. All instances must share it. Production cookies require HTTPS. Key rotation invalidates existing sessions. Older access tokens need a refresh.
+- Confirm the operator's database role using the [admin guide](../docs/admin-dashboard.md) before deploying.
+- Rate limits use the ASGI client address. Set Uvicorn's `FORWARDED_ALLOW_IPS` only to trusted proxy addresses. Verify that two clients behind the deployed proxy have distinct addresses and that the edge sanitizes forwarded headers. Otherwise they may share a quota. Monitor Redis availability because the limiters fail open on Redis errors.
+- For custom MCP deployments, add exact comma-separated hosts to `MCP_ALLOWED_HOSTS` and browser origins to `MCP_ALLOWED_ORIGINS`.
+- Web push accepts only the HTTPS providers in `app/push_endpoints.py` and rejects redirects. Check existing provider hostnames before rollout. Review additional providers before extending the list.

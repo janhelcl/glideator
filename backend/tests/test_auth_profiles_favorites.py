@@ -34,6 +34,11 @@ async def test_auth_register_login_me_refresh_logout():
         assert r.status_code == 200
         tok = r.json()["access_token"]
 
+        assert r.headers["cache-control"] == "no-store"
+        refresh_token = ac.cookies["refresh_token"]
+        rejected = await ac.get("/auth/me", headers={"Authorization": f"Bearer {refresh_token}"})
+        assert rejected.status_code == 401
+
         # me
         r = await ac.get("/auth/me", headers={"Authorization": f"Bearer {tok}"})
         assert r.status_code == 200
@@ -86,7 +91,7 @@ async def test_register_rate_limit(monkeypatch):
         first = await ac.post("/auth/register", json={"email": first_email, "password": "StrongPass1!"})
         assert first.status_code == 200
 
-        second = await ac.post("/auth/register", json={"email": second_email, "password": "StrongPass1!"})
+        second = await ac.post("/auth/register", headers={"X-Forwarded-For": "192.0.2.1"}, json={"email": second_email, "password": "StrongPass1!"})
         assert second.status_code == 429
 
 

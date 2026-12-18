@@ -1,3 +1,4 @@
+import os
 import unicodedata
 from collections import defaultdict
 from datetime import date, datetime
@@ -7,6 +8,7 @@ from urllib.parse import urlencode
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app import crud, models, schemas
@@ -111,6 +113,18 @@ mcp = FastMCP(
     # Match Uvicorn's public bind address. FastMCP's loopback default restricts
     # Host headers to local addresses, including when mounted behind our proxy.
     host="0.0.0.0",
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[
+            "localhost:*", "127.0.0.1:*", "[::1]:*", "glideator-web.onrender.com",
+            "www.parra-glideator.com", "parra-glideator.com",
+            *[host.strip() for host in os.getenv("MCP_ALLOWED_HOSTS", "").split(",") if host.strip()],
+        ],
+        allowed_origins=[
+            "https://www.parra-glideator.com", "https://parra-glideator.com",
+            "https://glideator-web.onrender.com", "http://localhost:*", "http://127.0.0.1:*",
+            *[origin.strip() for origin in os.getenv("MCP_ALLOWED_ORIGINS", "").split(",") if origin.strip()],
+        ],
+    ),
     stateless_http=True,
     json_response=True,
 )

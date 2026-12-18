@@ -1,10 +1,13 @@
+import os
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 
+os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/glideator")
+os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
+
 from app.routers import admin
-from app.security import effective_role, is_admin_identity
 
 
 class FakeSession:
@@ -16,41 +19,18 @@ class FakeSession:
 
 
 @pytest.mark.asyncio
-async def test_require_admin_accepts_configured_email(monkeypatch):
+@pytest.mark.parametrize("role, active, error", [
+    ("user", True, 403), ("admin", False, 401), ("admin", True, None),
+])
+async def test_admin_requires_active_database_role(monkeypatch, role, active, error):
     monkeypatch.setenv("ADMIN_EMAILS", "owner@example.com")
-    user = SimpleNamespace(
-        user_id=7,
-        email="owner@example.com",
-        role="user",
-        is_active=True,
-    )
-
-    result = await admin.require_admin(7, FakeSession(user))
-
-    assert result is user
-    assert effective_role(email=user.email, role=user.role) == "admin"
-
-
-@pytest.mark.asyncio
-async def test_require_admin_rejects_regular_user(monkeypatch):
-    monkeypatch.delenv("ADMIN_EMAILS", raising=False)
-    user = SimpleNamespace(
-        user_id=7,
-        email="pilot@example.com",
-        role="user",
-        is_active=True,
-    )
-
-    with pytest.raises(HTTPException) as exc:
-        await admin.require_admin(7, FakeSession(user))
-
-    assert exc.value.status_code == 403
-
-
-def test_database_admin_role_is_always_accepted(monkeypatch):
-    monkeypatch.delenv("ADMIN_EMAILS", raising=False)
-
-    assert is_admin_identity(email="anyone@example.com", role="admin") is True
+    user = SimpleNamespace(user_id=7, email="owner@example.com", role=role, is_active=active)
+    if error:
+        with pytest.raises(HTTPException) as exc:
+            await admin.require_admin(7, FakeSession(user))
+        assert exc.value.status_code == error
+    else:
+        assert await admin.require_admin(7, FakeSession(user)) is user
 
 
 def test_admin_rates_are_safe_and_rounded():
@@ -98,3 +78,32 @@ async def test_forecast_check_queues_existing_celery_task(monkeypatch):
 
     assert result.task_id == "task-123"
     assert calls == ["app.celery_app.check_and_trigger_forecast_processing"]
+
+
+def test_migration_binds_to_existing_account(monkeypatch):
+    import hashlib
+    import uuid
+    from app.admin_migration import migrate_verified_admin
+    from app.database import SessionLocal
+    from app.models import User
+
+    with SessionLocal.begin() as db:
+        user = User(email=f"{uuid.uuid4()}@example.com", password_hash="disabled")
+        db.add(user)
+        db.flush()
+        user_id = user.user_id
+        identity = f"{user_id}:{user.email}:{int(user.created_at.timestamp() * 1000000)}"
+    try:
+        monkeypatch.setenv("ADMIN_MIGRATION_FINGERPRINT", f"{user_id}:wrong")
+        with pytest.raises(RuntimeError, match="mismatch"):
+            migrate_verified_admin()
+        with SessionLocal() as db:
+            assert db.get(User, user_id).role == "user"
+        monkeypatch.setenv("ADMIN_MIGRATION_FINGERPRINT", f"{user_id}:{hashlib.sha256(identity.encode()).hexdigest()}")
+        migrate_verified_admin()
+        migrate_verified_admin()
+        with SessionLocal() as db:
+            assert db.get(User, user_id).role == "admin"
+    finally:
+        with SessionLocal.begin() as db:
+            db.delete(db.get(User, user_id))

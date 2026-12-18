@@ -12,7 +12,6 @@ from .. import crud, models
 from ..celery_client import celery
 from ..database import get_db
 from ..dependencies import require_user_id
-from ..security import effective_role, is_admin_identity
 from .analytics import ProductEvent
 
 logger = logging.getLogger(__name__)
@@ -27,7 +26,7 @@ async def require_admin(
     user = await db.get(models.User, user_id)
     if not user or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    if not is_admin_identity(email=user.email, role=user.role):
+    if user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required")
     return user
 
@@ -432,7 +431,7 @@ async def list_users(
             email=user.email,
             display_name=display_name,
             is_active=user.is_active,
-            role=effective_role(email=user.email, role=user.role),
+            role=user.role,
             created_at=user.created_at,
             favorite_count=int(favorite_count or 0),
             notification_count=int(notification_count or 0),
