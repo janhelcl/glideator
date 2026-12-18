@@ -70,6 +70,12 @@ def cycle_ready(cycle):
     response = requests.get(url, timeout=(5, 20))
     if response.status_code == 404:
         return False
+    # NOMADS also returns 403 for unpublished cycles. Keep real denials visible.
+    if response.status_code == 403:
+        page = " ".join(response.text.casefold().split())
+        if "<title>request for future data</title>" in page and "this data is not yet available" in page:
+            logger.info("NOMADS has not published the %s UTC cycle yet", cycle)
+            return False
     response.raise_for_status()
     # Do not match the other grid resolutions, .idx alone, or a default cycle.
     if f"Index of /pub/data/nccf/com/gfs/prod/gfs.{cycle:%Y%m%d}/{cycle:%H}/atmos" not in response.text:

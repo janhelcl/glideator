@@ -62,3 +62,33 @@ def test_no_cycle_and_unexpected_failures(monkeypatch):
     get.side_effect = requests.Timeout()
     with pytest.raises(requests.Timeout):
         utils.find_latest_forecast_parameters(NOW)
+
+
+def forbidden(body):
+    response = requests.Response()
+    response.status_code = 403
+    response._content = body.encode()
+    return response
+
+
+def test_future_data_uses_previous_complete_cycle(monkeypatch):
+    pending = forbidden(
+        "<title>Request for Future Data</title><p>This data is not yet available. </p>"
+    )
+    get = Mock(side_effect=[pending, listing(MIDNIGHT.replace(hour=12))])
+    monkeypatch.setattr(utils.requests, "get", get)
+    assert utils.find_latest_forecast_parameters(NOW.replace(hour=18)) == (MIDNIGHT, 12)
+    assert get.call_count == 2
+
+
+@pytest.mark.parametrize("body", [
+    "<title>Access denied</title>",
+    "<title>Request for Future Data</title>",
+    "This data is not yet available.",
+])
+def test_other_forbidden_responses_fail_immediately(monkeypatch, body):
+    get = Mock(return_value=forbidden(body))
+    monkeypatch.setattr(utils.requests, "get", get)
+    with pytest.raises(requests.HTTPError, match="403"):
+        utils.find_latest_forecast_parameters(NOW)
+    get.assert_called_once()
