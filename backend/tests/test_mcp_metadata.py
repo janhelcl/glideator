@@ -79,6 +79,7 @@ async def test_all_mcp_tools_declare_public_review_annotations():
         assert tool.title
         assert tool.description
         assert tool.annotations is not None
+        assert tool.annotations.title == tool.title
         assert tool.annotations.readOnlyHint is True
         assert tool.annotations.destructiveHint is False
         assert tool.annotations.openWorldHint is False
