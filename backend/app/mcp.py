@@ -17,11 +17,6 @@ from app.mcp_analytics import track_mcp_tool
 from app.services import site_search, trip_planner_service
 
 
-READ_ONLY_ANNOTATIONS = ToolAnnotations(
-    readOnlyHint=True,
-    destructiveHint=False,
-    openWorldHint=False,
-)
 FORECAST_CHART_V1_URI = "ui://parra-glideator/forecast-chart-v1.html"
 FORECAST_CHART_URI = "ui://parra-glideator/forecast-chart-v2.html"
 SEASONALITY_CHART_URI = "ui://parra-glideator/seasonality-chart-v1.html"
@@ -130,6 +125,19 @@ mcp = FastMCP(
 )
 
 
+def _read_only_tool(title: str, *, meta: dict | None = None):
+    return mcp.tool(
+        title=title,
+        annotations=ToolAnnotations(
+            title=title,
+            readOnlyHint=True,
+            destructiveHint=False,
+            openWorldHint=False,
+        ),
+        meta=meta,
+    )
+
+
 @mcp.resource(
     FORECAST_CHART_V1_URI,
     name="forecast-chart-v1",
@@ -174,13 +182,12 @@ def forecast_map_resource() -> str:
     return Path(__file__).with_name("mcp_ui").joinpath("forecast_map_v1.html").read_text(encoding="utf-8")
 
 
-@mcp.tool(title="Find paragliding sites", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Find paragliding sites")
 @track_mcp_tool("find_sites")
 async def find_sites(query: str, limit: int = 10) -> List[schemas.SiteListItem]:
-    """Use this when the user names or searches for a paragliding site and you need its site ID.
+    """Search the Parra-Glideator directory by all or part of a site's name.
 
-    Performs a case-insensitive, accent-insensitive name match against Parra-Glideator's site
-    directory. Prefer this over list_sites when the user already supplied a site or place name.
+    Matching ignores case and accents and returns stable site IDs.
 
     Args:
         query: Full or partial site name, for example "Bassano", "Rana", or "Annecy".
@@ -190,14 +197,10 @@ async def find_sites(query: str, limit: int = 10) -> List[schemas.SiteListItem]:
         return await site_search.search_sites(db, query=query, limit=limit)
 
 
-@mcp.tool(title="List paragliding sites", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("List paragliding sites")
 @track_mcp_tool("list_sites")
 async def list_sites() -> List[schemas.SiteListItem]:
-    """Use this when the user wants to browse all paragliding sites covered by Parra-Glideator.
-
-    Returns the complete site directory with stable site IDs and names. If the user already named
-    a specific site, prefer find_sites to avoid returning the full directory.
-    """
+    """Return the complete Parra-Glideator site directory with names and stable site IDs."""
     async with AsyncSessionLocal() as db:
         sites_raw = await crud.get_site_list(db)
 
@@ -206,17 +209,16 @@ async def list_sites() -> List[schemas.SiteListItem]:
     return adapter.validate_python(sites_data)
 
 
-@mcp.tool(title="Get site overview", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Get site overview")
 @track_mcp_tool("get_site_info")
 async def get_site_info(site_id: int) -> schemas.SiteInfo:
-    """Use this when the user asks for a general overview or description of a known site.
+    """Return Parra-Glideator's stored guide for a known site.
 
-    Returns Parra-Glideator's stored site guide, including descriptive information such as local
-    characteristics, access, facilities, and rules where available. This is editorial/reference
-    information, not a live safety assessment; verify current local rules and conditions before use.
+    The guide covers local characteristics, access, facilities, and rules where available.
+    This is reference information for planning.
 
     Args:
-        site_id: Parra-Glideator site ID. Use find_sites when the ID is unknown.
+        site_id: Parra-Glideator site ID.
     """
     async with AsyncSessionLocal() as db:
         site_info = await crud.get_site_info(db, site_id)
@@ -226,17 +228,15 @@ async def get_site_info(site_id: int) -> schemas.SiteInfo:
     return _serialize_site_info(site_info)
 
 
-@mcp.tool(title="Get site resources", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Get site resources")
 @track_mcp_tool("get_site_resources")
 async def get_site_resources(site_id: int) -> PublicSiteResources:
-    """Use this when the user wants practical local links for a known paragliding site.
+    """Return stored local links for a known paragliding site.
 
-    Returns curated club/site pages, webcams, and meteostation links already stored by
-    Parra-Glideator as structured data. This tool does not browse those external sites or change
-    external state.
+    The structured results contain curated club and site pages, webcams, and meteostations.
 
     Args:
-        site_id: Parra-Glideator site ID. Use find_sites when the ID is unknown.
+        site_id: Parra-Glideator site ID.
     """
     async with AsyncSessionLocal() as db:
         resources = await crud.get_site_resources(db, site_id)
@@ -252,16 +252,15 @@ def _average_flight_days(stats: models.FlightStats) -> dict[schemas.XcMetric, fl
     }
 
 
-@mcp.tool(title="Get site seasonal statistics", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Get site seasonal statistics")
 @track_mcp_tool("get_site_seasonal_stats")
 async def get_site_seasonal_stats(site_id: int) -> Dict[str, Dict[str, float]]:
-    """Use this when the user asks when a paragliding site historically performs best.
+    """Return historical monthly flight activity for a known site as data.
 
-    Returns average days per month reaching XC activity thresholds from 0 through 100 points.
-    These are historical flight-activity statistics, not a safety assessment or future forecast.
+    Values are average days per month reaching XC thresholds from 0 through 100 points.
 
     Args:
-        site_id: Parra-Glideator site ID. Use find_sites when the ID is unknown.
+        site_id: Parra-Glideator site ID.
     """
     async with AsyncSessionLocal() as db:
         site_seasonal_stats = await crud.get_flight_stats_by_site_id(db, site_id)
@@ -275,21 +274,19 @@ async def get_site_seasonal_stats(site_id: int) -> Dict[str, Dict[str, float]]:
     }
 
 
-@mcp.tool(
-    title="Show site seasonality chart",
-    annotations=READ_ONLY_ANNOTATIONS,
+@_read_only_tool(
+    "Show site seasonality chart",
     meta={"ui": {"resourceUri": SEASONALITY_CHART_URI}},
 )
 @track_mcp_tool("show_site_seasonality_chart")
 async def show_site_seasonality_chart(
-    site_id: Annotated[int, Field(description="Parra-Glideator site ID. Use find_sites when unknown.")],
+    site_id: Annotated[int, Field(description="Parra-Glideator site ID.")],
     metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
 ) -> Annotated[CallToolResult, SiteSeasonalityChart]:
-    """Use this when the user asks for a chart of a paragliding site's historical flying season.
+    """Show a known site's historical flying season as an interactive chart.
 
-    Shows the historical average number of flight days per month at the selected XC threshold.
-    The widget can switch among all 11 thresholds. Use get_site_seasonal_stats for a data-only
-    lookup. Historical averages do not forecast conditions for a particular date.
+    The chart displays the historical average number of flight days per month and supports
+    all 11 XC thresholds.
     """
     async with AsyncSessionLocal() as db:
         site = await crud.get_site(db, site_id)
@@ -316,21 +313,19 @@ async def show_site_seasonality_chart(
     )
 
 
-@mcp.tool(title="Get site flight-potential forecast", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Get site flight-potential forecast")
 @track_mcp_tool("get_site_predictions")
 async def get_site_predictions(
     site_id: int,
     query_date: Optional[str] = None,
 ) -> Dict[str, Dict[str, float]]:
-    """Use this when the user asks about forecast-derived paragliding potential at one site.
+    """Return forecast-derived XC activity probabilities for a known site as data.
 
-    Returns modelled probabilities for XC activity thresholds from 0 through 100 points. Forecasts
-    are typically available for the next seven days. A high probability means the forecast looks
-    similar to weather associated with that level of past flight activity; it does not mean the
-    site is safe, legal, or suitable for a particular pilot.
+    Probabilities estimate flight activity at XC thresholds from 0 through 100 points.
+    Forecasts are typically available for the next seven days. These estimates are for planning.
 
     Args:
-        site_id: Parra-Glideator site ID. Use find_sites when the ID is unknown.
+        site_id: Parra-Glideator site ID.
         query_date: Optional date in YYYY-MM-DD format. Omit to return all available forecast dates.
     """
     async with AsyncSessionLocal() as db:
@@ -373,23 +368,21 @@ async def get_site_predictions(
     return result
 
 
-@mcp.tool(
-    title="Show site forecast chart",
-    annotations=READ_ONLY_ANNOTATIONS,
+@_read_only_tool(
+    "Show site forecast chart",
     meta={"ui": {"resourceUri": FORECAST_CHART_URI}},
 )
 @track_mcp_tool("show_site_forecast_chart")
 async def show_site_forecast_chart(
-    site_id: Annotated[int, Field(description="Parra-Glideator site ID. Use find_sites when unknown.")],
+    site_id: Annotated[int, Field(description="Parra-Glideator site ID.")],
     metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
     query_date: Annotated[Optional[date], Field(description="Initially selected date, in YYYY-MM-DD format.")] = None,
 ) -> Annotated[CallToolResult, SiteForecastChart]:
-    """Use this when the user asks to show, plot, or visualize a paragliding site's forecast.
+    """Show a known site's paragliding forecast as interactive charts.
 
-    Shows a bar chart of all XC thresholds for a selected day and a line chart of the selected
-    threshold across the forecast dates, with interactive date and threshold controls.
-    Use get_site_predictions for a data-only lookup. A probability estimates flight activity and
-    does not determine whether flying is safe or legal.
+    A bar chart shows all XC thresholds for a selected day. A line chart shows the selected
+    threshold across the available forecast dates. Users can change the date and threshold.
+    The probabilities estimate XC activity for planning.
     """
     async with AsyncSessionLocal() as db:
         site = await crud.get_site(db, site_id)
@@ -426,9 +419,8 @@ async def show_site_forecast_chart(
     )
 
 
-@mcp.tool(
-    title="Show paragliding forecast map",
-    annotations=READ_ONLY_ANNOTATIONS,
+@_read_only_tool(
+    "Show paragliding forecast map",
     meta={"ui": {"resourceUri": FORECAST_MAP_URI}},
 )
 @track_mcp_tool("show_forecast_map")
@@ -437,12 +429,11 @@ async def show_forecast_map(
     metric: Annotated[schemas.XcMetric, Field(description="Initial XC threshold. XC0 means any flight.")] = "XC0",
     focus_site_id: Annotated[Optional[int], Field(description="Optional site ID to center the map on.")] = None,
 ) -> Annotated[CallToolResult, ForecastMapSummary]:
-    """Use this when the user wants to see paragliding flight potential on a map.
+    """Show an interactive map of forecast-derived XC potential.
 
-    Shows color-coded probabilities for the same sites as the public Glideator map.
-    Users can switch forecast dates and XC thresholds or tap a site for its details.
-    If a user named a site to center on, resolve it with find_sites first.
-    Use plan_trip for ranked results or a distance-limited itinerary.
+    The map displays color-coded probabilities for the same sites as the public Glideator map.
+    Users can change the date and XC threshold or select a site for its details. An optional
+    site ID centers the map.
     """
     async with AsyncSessionLocal() as db:
         sites = await crud.get_sites_with_predictions(db, limit=1000)
@@ -492,17 +483,16 @@ async def show_forecast_map(
     )
 
 
-@mcp.tool(title="Get site takeoffs and landings", annotations=READ_ONLY_ANNOTATIONS)
+@_read_only_tool("Get site takeoffs and landings")
 @track_mcp_tool("get_site_takeoffs_and_landings")
 async def get_site_takeoffs_and_landings(site_id: int) -> List[schemas.Spot]:
-    """Use this when the user asks where launches or landings are at a known paragliding site.
+    """Return stored launch and landing information for a known site.
 
-    Returns stored coordinates, elevation, spot type, and suitable wind-direction metadata where
-    available. Treat this as orientation data only; users must verify current site rules, access,
-    obstacles, and local conditions before use.
+    Results include coordinates, elevation, spot type, and wind-direction metadata where
+    available. The data provides orientation for planning.
 
     Args:
-        site_id: Parra-Glideator site ID. Use find_sites when the ID is unknown.
+        site_id: Parra-Glideator site ID.
     """
     async with AsyncSessionLocal() as db:
         spots_models = await crud.get_spots_by_site_id(db, site_id)
@@ -522,9 +512,8 @@ def trip_comparison_resource() -> str:
     return Path(__file__).with_name("mcp_ui").joinpath("trip_comparison_v1.html").read_text(encoding="utf-8")
 
 
-@mcp.tool(
-    title="Plan a paragliding trip",
-    annotations=READ_ONLY_ANNOTATIONS,
+@_read_only_tool(
+    "Plan a paragliding trip",
     meta={"ui": {"resourceUri": TRIP_COMPARISON_URI}},
 )
 @track_mcp_tool("plan_trip")
@@ -541,18 +530,14 @@ async def plan_trip(
     offset: int = 0,
     limit: int = 10,
 ) -> schemas.TripPlanResponse:
-    """Use this when the user wants to compare or rank paragliding sites for specific dates.
+    """Rank paragliding sites by estimated XC activity for specified dates.
 
-    The interactive comparison shows the first five returned sites on a map and lets the user
-    choose up to five from this page to compare daily estimates, sources, coverage and distance.
-    Combines forecast-derived flight/XC potential for near-term dates with historical fallback data
-    and ranks matching sites by mean probability over available days. Flag partial coverage
-    when comparing sites. Unavailable days have null probability and sites without data are omitted.
-    This is the primary tool for questions such as "Where should I look
-    at flying this weekend?" or "Which sites have the strongest 50-point XC signal next week?"
+    The tool filters by optional travel distance, launch altitude, and site tags. It ranks
+    matching sites by mean probability over available days, using recent forecasts and historical
+    fallback data. Unavailable days have null probability. Sites without data are omitted.
 
-    Do not present the ranking as a safety or go/no-go recommendation. The user must still verify
-    current weather, airspace, local rules, access, and suitability for their skills and equipment.
+    An interactive map and table let users compare daily estimates, source, coverage, and distance
+    for up to five sites at a time. The ranking is for trip planning.
 
     Args:
         start_date: Trip start date in YYYY-MM-DD format.
