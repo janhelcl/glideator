@@ -2,6 +2,45 @@
 
 Utilities for ingesting and managing candidate retrieval and validation runs.
 
+## Browser Use 1.0 and model selection
+
+Run `poetry install` in `agents/ground_crew`. Use a local installation of Chrome or Chromium.
+Run `poetry run playwright install chromium` for the separate validation commands.
+
+All three agent commands accept `--model`. An explicit choice overrides `GROUND_CREW_MODEL`
+in the environment or local `.env`. The default is `google:gemini-3.8-flash`.
+In Python, pass the same selection to the constructor, e.g. `WebcamExtractorAgent(model="qwen")`.
+
+| Selection | Configuration |
+| --- | --- |
+| `qwen` | Local text-only Qwen 4 over OpenAI-compatible chat completions |
+| `google:MODEL` | `GOOGLE_API_KEY` or `GEMINI_API_KEY` |
+| `openai:MODEL` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` |
+| `browser-use:MODEL` | `BROWSER_USE_API_KEY`, e.g. `browser-use:bu-4.0-mini` |
+
+```bash
+export GROUND_CREW_MODEL=qwen
+poetry run ground-crew candidate-run --site-id 1 --output outputs/qwen-candidates.jsonl
+poetry run ground-crew webcam-run --limit 1
+poetry run ground-crew meteostation-run --limit 1 --model google:gemini-3.8-flash
+```
+
+The local service must already be running. `GROUND_CREW_QWEN_BASE_URL` defaults to
+`http://127.0.0.1:11435/v1` and `GROUND_CREW_QWEN_MODEL` to `qwen4-35b-a3b-local`.
+Set `GROUND_CREW_QWEN_API_KEY` only if the server requires authentication.
+Qwen checks page text, DOM elements and timestamps. It cannot visually confirm camera images.
+Other selections assume a vision-capable model.
+
+Browser Use runs model-generated Python. Use an isolated environment with limited credentials
+when visiting untrusted sites. A fresh headless browser profile does not isolate Python.
+Set `ANONYMIZED_TELEMETRY=false` to disable Browser Use telemetry.
+
+The existing tables and JSONL keys are unchanged. Usage totals include retries. Unavailable
+prices and cost breakdowns are null. Failed feature extractions stay eligible for retry,
+while successful negative results still record `found=false`. The JSONL loader skips failed runs.
+
+Run offline tests with `poetry run python -m unittest discover -s tests`.
+
 ## Database model
 
 All tables live in PostgreSQL schema **`glideator_ground_crew`**. Canonical DDL: [`sql/db_schema_glideator_ground_crew.sql`](sql/db_schema_glideator_ground_crew.sql).

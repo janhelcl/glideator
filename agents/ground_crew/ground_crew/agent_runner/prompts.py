@@ -1,5 +1,15 @@
 from string import Template
 
+
+def verification(use_vision: bool) -> str:
+    if use_vision:
+        return "Use a screenshot to confirm the resource is present and active."
+    return (
+        "Screenshots are unavailable. Inspect the page text, DOM, links and timestamps "
+        "for evidence that the resource is present and active. Do not claim visual verification."
+    )
+
+
 retrieval_instructions = Template(
     """You are an Agent that is skilled in web searching and knowledgeable about paragliding. Your goal is to search the web and try to find websites related to the paragliding site you are given.
 Instructions:
@@ -30,7 +40,7 @@ Instructions:
       }
     }
 5. Go back to search results and proceed to the next website.
-6. Once you cannot find any more relevant websites, write the final result as a JSON object that is a list of the partial results. If you found no relevant websites after going through all the search results, return an empty candidate_websites list and mark the task as successful.
+6. Once you cannot find any more relevant websites, return a JSON object with a candidate_websites array of the partial results. If you found no relevant websites after going through all the search results, return an empty candidate_websites list and mark the task as successful.
 
 Research site:
 $site_details
@@ -43,7 +53,7 @@ Instructions:
 1. Visit the website and thoroughly search the website for a link to a webcam.
   - Some of the websites are pretty messy with suboptimal navigation.
   - Search for hidden menus in the header or footer.
-  - Use screenshot tool to confirm you found the webcam and that it is active.
+  - $verification
 - You are allowed to click on links to other domains if the source website links directly to them, but you MUST stay only on the URL that is directly linked from the source website. Do NOT browse further or navigate within the new domain.
 2. Provide the full URL of the webcam. 
   - If the webcam is embedded in an iframe, DO NOT extract the iframe URL. Provide the URL the webcam is embedded in.
@@ -63,7 +73,7 @@ Instructions:
 1. Visit the website and thoroughly search the website for a link to a meteostation.
   - Some of the websites are pretty messy with suboptimal navigation.
   - Search for hidden menus in the header or footer.
-  - Use screenshot tool to confirm you found the meteostation and that it is active.
+  - $verification
   - You are allowed to click on links to other domains if the source website links directly to them, but you MUST stay only on the URL that is directly linked from the source website. Do NOT browse further or navigate within the new domain.
 2. Provide the full URL of the meteostation. 
   - If the meteostation is embedded in an iframe, DO NOT extract the iframe URL. Provide the URL the meteostation is embedded in.

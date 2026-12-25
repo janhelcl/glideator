@@ -3,8 +3,9 @@
 import asyncio
 import json
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
+from time import monotonic
 from typing import Any, Dict, List, Optional
 
 import typer
@@ -155,6 +156,10 @@ def load_jsonl(
         loaded_count = 0
         for line in lines:
             data = json.loads(line)
+            result = data.get("result")
+            if not result or result.get("is_successful") is False or result.get("structured_output") is None:
+                progress.update(task, advance=1, description="Skipped failed run")
+                continue
             run_id = load_extraction_run(data, engine)
             loaded_count += 1
             progress.update(task, advance=1, description=f"Loaded run {run_id}")
@@ -223,8 +228,10 @@ async def _run_candidate_retrieval_for_sites(
     output_path: Path,
     site_rows,
     engine,
+    model: Optional[str] = None,
 ):
     """Run the CandidateRetrievalAgent for the provided site rows."""
+    retrieval_agent = CandidateRetrievalAgent(model=model)
     total_sites = len(site_rows)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -240,19 +247,18 @@ async def _run_candidate_retrieval_for_sites(
             console.rule(f"[bold]Site {idx}/{total_sites}: {site_name} ({country})[/bold]")
             try:
                 site_details = format_site_details(site_name, country, engine)
-                retrieval_agent = CandidateRetrievalAgent()
                 retrieval_agent.set_task(site_details)
 
                 console.print(f"[italic]Running agent for site_id={site_id}...[/italic]")
-                start_time = datetime.utcnow()
+                start_time = monotonic()
                 result = await retrieval_agent.run()
-                duration = (datetime.utcnow() - start_time).total_seconds()
+                duration = monotonic() - start_time
 
                 record = {
                     "site_id": site_id,
                     "site_name": site_name,
                     "country": country,
-                    "extracted_at": datetime.utcnow().isoformat(),
+                    "extracted_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
                     "duration_seconds": duration,
                     "result": result,
                     "agent": "BUAgent",
@@ -265,10 +271,11 @@ async def _run_candidate_retrieval_for_sites(
                     success_count += 1
                     structured_output = result.get("structured_output") or {}
                     candidates = len(structured_output.get("candidate_websites", []))
-                    usage_stats = result.get("usage_stats") or {}
+                    cost = result["usage_stats"]["total_cost"]
+                    price = f"${cost:.4f}" if cost is not None else "unknown"
                     console.print(
                         f"[green]✓ Success. {candidates} candidate(s). "
-                        f"Cost ${usage_stats.get('total_cost', 0):.4f}[/green]"
+                        f"Cost {price}[/green]"
                     )
                 else:
                     console.print("[yellow]Agent finished but marked as unsuccessful.[/yellow]")
@@ -279,7 +286,7 @@ async def _run_candidate_retrieval_for_sites(
                     "site_id": site_id,
                     "site_name": site_name,
                     "country": country,
-                    "extracted_at": datetime.utcnow().isoformat(),
+                    "extracted_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
                     "error": str(exc),
                     "result": None,
                     "agent": "BUAgent",
@@ -552,12 +559,14 @@ async def _run_feature_extraction(
     candidates,
     engine,
     output_path: Optional[Path],
+    model: Optional[str] = None,
 ):
     """Run WebcamExtractorAgent or MeteostationExtractorAgent on a list of candidates."""
     agent_cls = WebcamExtractorAgent if feature == "webcam" else MeteostationExtractorAgent
     record_fn = record_webcam_extraction if feature == "webcam" else record_meteostation_extraction
     url_field = "webcam_url" if feature == "webcam" else "meteostation_url"
 
+    agent = agent_cls(model=model)
     total = len(candidates)
     output_handle = None
     if output_path:
@@ -572,13 +581,15 @@ async def _run_feature_extraction(
             console.rule(f"[bold]{feature.title()} {idx}/{total}: {label} (candidate_id={cid})[/bold]")
 
             try:
-                agent = agent_cls()
                 agent.set_task(candidate["url"])
-                start_time = datetime.utcnow()
+                start_time = monotonic()
                 result = await agent.run()
-                duration = (datetime.utcnow() - start_time).total_seconds()
+                duration = monotonic() - start_time
 
-                structured = result.get("structured_output") or {}
+                if not result["is_successful"] or result["structured_output"] is None:
+                    console.print(f"[yellow]Extraction failed for {cid}. Skipping.[/yellow]")
+                    continue
+                structured = result["structured_output"]
                 usage = result.get("usage_stats") or {}
                 model_name = None
                 if usage.get("by_model"):
@@ -625,13 +636,6 @@ async def _run_feature_extraction(
 
             except Exception as exc:
                 console.print(f"[red]Error on candidate {cid}: {exc}[/red]")
-                record_fn(
-                    engine,
-                    candidate_id=cid,
-                    found=False,
-                    **{url_field: None},
-                    agent="BUAgent",
-                )
     finally:
         if output_handle:
             output_handle.close()
@@ -642,8 +646,14 @@ async def _run_feature_extraction(
     )
 
 
+MODEL_OPTION = typer.Option(
+    None, "--model", help="qwen, google:MODEL, openai:MODEL or browser-use:MODEL. Defaults to GROUND_CREW_MODEL.",
+)
+
+
 @app.command("webcam-run")
 def webcam_run(
+    model: Optional[str] = MODEL_OPTION,
     candidate_ids: Optional[List[int]] = typer.Option(
         None, "--candidate-id", "-c",
         help="Specific candidate IDs (repeat for multiple).",
@@ -685,11 +695,12 @@ def webcam_run(
         raise typer.Exit()
 
     console.print(f"[cyan]Found {len(candidates)} candidate(s) for webcam extraction.[/cyan]")
-    asyncio.run(_run_feature_extraction("webcam", candidates, engine, output))
+    asyncio.run(_run_feature_extraction("webcam", candidates, engine, output, model=model))
 
 
 @app.command("meteostation-run")
 def meteostation_run(
+    model: Optional[str] = MODEL_OPTION,
     candidate_ids: Optional[List[int]] = typer.Option(
         None, "--candidate-id", "-c",
         help="Specific candidate IDs (repeat for multiple).",
@@ -731,7 +742,7 @@ def meteostation_run(
         raise typer.Exit()
 
     console.print(f"[cyan]Found {len(candidates)} candidate(s) for meteostation extraction.[/cyan]")
-    asyncio.run(_run_feature_extraction("meteostation", candidates, engine, output))
+    asyncio.run(_run_feature_extraction("meteostation", candidates, engine, output, model=model))
 
 
 @app.command("export-resources")
@@ -775,6 +786,7 @@ def export_resources(
 
 @app.command("candidate-run")
 def candidate_run(
+    model: Optional[str] = MODEL_OPTION,
     output: Path = typer.Option(
         Path("outputs/candidate_retrieval_results.jsonl"),
         "--output",
@@ -813,6 +825,7 @@ def candidate_run(
         _run_candidate_retrieval_for_sites(
             output_path=output,
             site_rows=list(sites_df.itertuples(index=False)),
+            model=model,
             engine=engine,
         )
     )
