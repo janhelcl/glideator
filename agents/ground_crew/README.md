@@ -41,6 +41,55 @@ while successful negative results still record `found=false`. The JSONL loader s
 
 Run offline tests with `poetry run python -m unittest discover -s tests`.
 
+## Comparing search and candidate selection
+
+See the [12-site browser pilot](outputs/eval-pilot.md) for results.
+Run from `agents/ground_crew`. The default pilot uses Raná, Jeviněves, Čerťák,
+Orešany, Schöckl and Bezau. It includes a personal site on a shared domain,
+regional clubs serving multiple launches, and sites with several known operators.
+
+```bash
+poetry run python -m ground_crew.eval --out outputs/eval/live \
+  --sources seznam duckduckgo --models qwen openai:gpt-6-luna openai:gpt-6.2-sol
+
+poetry run python -m ground_crew.eval --out outputs/eval/replay \
+  --sources archive --models qwen openai:gpt-6-luna
+```
+
+Add `--sites 10 12` to choose a subset. IDs must have historical resources and
+a supported query language (CZ, SK or AT). Each live source gets the same
+local-language query per site. Seznam and DuckDuckGo run through Playwright
+Chromium with a fresh cookie jar per query. The harness reads up to 20 result
+links, including page two when available. Rank refers to the extracted links
+and can include sponsored links. Neither source reads personal browser profiles.
+Cloud models require their own credentials and may incur charges. The archive
+skips live search but still calls the selected models.
+
+The harness saves one ranked list per site and source. All models receive the
+same titles, URLs and available snippets, with no reference labels. They pick
+up to five links to investigate. The harness does not run model-generated code,
+visit candidate pages, or write to the database. It evaluates discovery and
+shortlisting only. It does not evaluate query generation, evidence extraction
+or whether a webcam works.
+
+- `report.md` shows first reference rank, mean reference recall at 5, 10 and
+  full returned depth for live searches, then model recall and elapsed time.
+  Means weight each site equally. Available recall excludes sites with no
+  reference domain returned. Model comparisons require a completed shortlist from every model.
+- Per-site JSON contains the ranked results, selections, failure types, token
+  counts and prices when available. Failed searches stay separate from empty
+  lists. An empty list gives all models zero overall recall without an API call.
+- Rerun with the same settings and folder to retry errors and reuse successes.
+  Use a new folder for an independent run. Do not mix simultaneous writers.
+  Add `--report-only` to rebuild the report from saved files without calling any API.
+- References use `outputs/site_resources.json` joined by site ID to names in
+  `outputs/candidate_retrieval_results_full.jsonl`. Exact host matching ignores
+  www and keeps shared hosting subdomains separate. Historical hosts can be
+  stale or incomplete. Review unfamiliar picks before judging precision.
+- Archive mode shuffles historical titles and URLs alongside same-country
+  alternatives with the site ID as seed. Reference inclusion is guaranteed.
+  Its positions say nothing about real search ranking.
+
 ## Database model
 
 All tables live in PostgreSQL schema **`glideator_ground_crew`**. Canonical DDL: [`sql/db_schema_glideator_ground_crew.sql`](sql/db_schema_glideator_ground_crew.sql).
