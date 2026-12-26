@@ -131,6 +131,8 @@ def report(folder):
     for feature in FEATURES:
         for model in models:
             rows = [r for r in feature_rows if r[0]["stage"] == feature and r[1] == model]
+            if not rows:
+                continue
             comparable = [r for r in rows if r[4]]
             lines.append(
                 f"| {feature} | {model} | {sum(r[2] for r in rows)}/{len(rows)} | "
