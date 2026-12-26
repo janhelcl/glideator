@@ -41,61 +41,44 @@ while successful negative results still record `found=false`. The JSONL loader s
 
 Run offline tests with `poetry run python -m unittest discover -s tests`.
 
-## International discovery
+## Search once and compare models
 
-`candidate-run` searches for every site in the mart unless you filter it.
-A limited batch cycles through countries before taking a second site per country.
-Use `--country` repeatedly for multiple countries or `--site-id` for specific launches.
-Run these commands from `agents/ground_crew` after `poetry run playwright install chromium`.
-
-```bash
-poetry run ground-crew candidate-run --country FR --limit 1 \
-  --shortlist-model qwen --model openai:gpt-6-luna \
-  --trace-dir outputs/eval/traces --output outputs/eval/candidates.jsonl
-```
-
-1. Search for the site, a local club and takeoff rules. Production uses a distinct
-   takeoff or XC name for the third query when available. Swiss queries span German,
-   French and Italian. All 13 current countries have local terms. Additional countries
-   fall back to English.
-2. Google, Bing, DuckDuckGo and Seznam run concurrently through Playwright, with
-   a clean browser per query and up to 20 results each. Use repeatable `--engine`
-   options to restrict engines. An engine stops for the batch on a challenge or
-   two consecutive failures within a site. Some engines include sponsored results.
-3. Drop result lists containing none of the query terms after accent normalization.
-   Three-letter terms match whole words. Shorter terms are ignored. Group URLs by hostname, ignoring www. Rank hosts by
-   number of distinct queries, engines and best position. Traces retain original
-   URLs, queries, positions, skipped searches and failures.
-4. The shortlist model selects up to five hosts using titles, snippets and links.
-   It defaults to local Qwen. Set `GROUND_CREW_SHORTLIST_MODEL` or `--shortlist-model`
-   independently of the investigation model. Browser Use receives only selected
-   hosts with up to four links each. Its domain guard restricts browser navigation.
-   The normal candidate JSONL and database schema stay unchanged.
-5. A failed search with no usable links produces an error record. A completed
-   shortlist with no plausible sites skips investigation. Token counts include
-   both models. Total cost is unknown if either model lacks pricing.
-
-## Optional Jina Search
-
-[International search comparison](outputs/eval-jina.md) covers the same 26 launches as the browser pilot.
-Jina is opt-in. It sends the first localized query and country code to `s.jina.ai`
-once per site, requesting titles, URLs and snippets only. The key comes from
+Paired Jina search is the default for new evaluations and live candidate runs.
+It sends the launch name with the local paragliding term and then the local club
+term, with a country hint on both. Each request used 10,000 Jina tokens in the
+[holdout evaluation](outputs/eval-jina-validation.md). The key comes from
 `JINA_API_KEY` or `~/.config/xc-backfill/jina_api_key`, shared with XContest.
-The pilot used 10,000 Jina tokens per request. Search tokens are separate from
-LLM usage and are recorded in the search trace or evaluation JSON.
+Search credits are separate from model usage.
+
+For full candidate runs, save a new JSONL file with the launch details, original
+responses and ranked hosts. The search step uses the mart and no LLM. Without
+filters it searches every launch. A limited batch cycles through countries first.
 
 ```bash
-poetry run python -m ground_crew.eval --sources jina --search-only --out outputs/eval/jina
-poetry run ground-crew candidate-run --country IT --limit 1 --engine jina --engine seznam \
-  --model qwen --trace-dir outputs/eval/traces --output outputs/eval/candidates.jsonl
+poetry run ground-crew candidate-search --limit 13 -o outputs/eval/search.jsonl
+poetry run ground-crew candidate-run --from-search outputs/eval/search.jsonl \
+  --shortlist-model qwen --model qwen -o outputs/eval/qwen.jsonl
+poetry run ground-crew candidate-run --from-search outputs/eval/search.jsonl \
+  --shortlist-model openai:gpt-6-luna --model openai:gpt-6-luna -o outputs/eval/luna.jsonl
 ```
 
-Passing `--engine` replaces the default engine list. The example runs one Jina
-query alongside three Seznam queries. With no flags the defaults remain browser-only.
+Replay reads the saved file without querying the mart or search engines. Each
+model can shortlist different sites. Browser Use visits the selected sites live,
+so page content can change. Set separate output and trace paths per run.
+Use `--country`, `--site-id` or `--limit` to select a subset. Without
+`--from-search`, `candidate-run` still performs live discovery and investigation.
 
-For broader discovery, `--engine jina-pair` sends the local query followed by
-the local club query. It uses up to twice the shared credits. Using both Jina
-flags still runs at most two queries. Browser defaults are unchanged.
+Use `--engine jina` for one query or repeat `--engine` to choose among Google,
+Bing, DuckDuckGo and Seznam by lowercase name. Browser engines run three queries
+including takeoff rules. Explicit engines replace the default. Install Playwright
+Chromium for browser search. The [browser pilot](outputs/eval-international.md)
+and [Jina pilot](outputs/eval-jina.md) cover the same launches.
+
+Results are grouped by host and ranked by distinct queries, engines and best
+position. The shortlist model selects up to five hosts. It defaults to Qwen.
+The investigator receives up to four links per selected host. Candidate records
+and the database schema stay unchanged. Use `--trace-dir` to save the selection
+and search evidence separately.
 
 The [query validation](outputs/eval-jina-validation.md) compares query variants
 on the pilot, then checks the frozen choice on separate launches. Replay cached
@@ -115,9 +98,10 @@ of AT, CH, CZ, DE, ES, FR, HU, IT, PL, PT, RO, SI and SK. The
 [earlier pilot](outputs/eval-pilot.md) used different sites and a single query.
 
 ```bash
-# Collect browser results only. Omit --search-only on the second run to reuse them.
+# Save searches without configuring a model. Add models in separate runs.
 poetry run python -m ground_crew.eval --out outputs/eval/live --search-only
-poetry run python -m ground_crew.eval --out outputs/eval/live
+poetry run python -m ground_crew.eval --out outputs/eval/live --replay --models qwen
+poetry run python -m ground_crew.eval --out outputs/eval/live --replay --models openai:gpt-6-luna
 
 # Compare individual engines on the first query.
 poetry run python -m ground_crew.eval --out outputs/eval/engines \
@@ -125,7 +109,11 @@ poetry run python -m ground_crew.eval --out outputs/eval/engines \
   --models qwen openai:gpt-6-luna
 ```
 
-The default source is `combined`. It uses the same search and ranking pipeline
+The default source is `jina-pair`. Use `--sources combined` for the four browser
+engines. Existing folders retain their original site and source settings.
+`--replay` requires all searches to be saved and never retries discovery. It
+runs only the requested models and keeps earlier scores in the comparison.
+Use one writer at a time. The evaluation uses the same search and ranking pipeline
 as production, with fixed site names and no live database dependency. Select
 `--sites` or `--all-sites` for all 230 reference sites. The default models are
 Qwen, GPT-6 Luna and GPT-6.2 Sol. Cloud requests can incur charges.

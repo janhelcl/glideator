@@ -6,6 +6,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 import typer
@@ -14,6 +15,7 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from .agent_runner import CandidateRetrievalAgent, WebcamExtractorAgent, MeteostationExtractorAgent
 from .db import get_engine
+from .discovery import Discovery, require_results
 from .extraction_io import (
     fetch_candidates_for_feature_extraction,
     record_meteostation_extraction,
@@ -251,7 +253,8 @@ async def _run_candidate_retrieval_for_sites(
 
             console.rule(f"[bold]Site {idx}/{total_sites}: {site_name} ({country})[/bold]")
             try:
-                site_details = format_site_details(site_name, country, engine)
+                saved = getattr(row, "search", None)
+                site_details = row.details if saved is not None else format_site_details(site_name, country, engine)
                 retrieval_agent.set_task(
                     site_details, name=site_name, country=country, aliases=getattr(row, "aliases", None)
                 )
@@ -259,7 +262,7 @@ async def _run_candidate_retrieval_for_sites(
                 console.print(f"[italic]Running agent for site_id={site_id}...[/italic]")
                 start_time = monotonic()
                 try:
-                    result = await retrieval_agent.run()
+                    result = await retrieval_agent.run(search=saved)
                 finally:
                     if trace_dir:
                         trace = {"site_id": site_id, "name": site_name, "country": country, **retrieval_agent.trace}
@@ -798,12 +801,100 @@ def export_resources(
     console.print(f"[green]Wrote {len(payload)} site record(s) to {output}[/green]")
 
 
+def _filter_sites(sites_df, countries, site_ids, limit):
+    if countries:
+        sites_df = sites_df[sites_df["country"].isin([c.upper() for c in countries])]
+
+    if site_ids:
+        site_set = set(site_ids)
+        sites_df = sites_df[sites_df["site_id"].isin(site_set)]
+
+    if limit is not None:
+        sites_df = sites_df.head(limit)
+
+    if sites_df.empty:
+        console.print("[yellow]No sites match the given filters.[/yellow]")
+        raise typer.Exit(1)
+
+    return list(sites_df.itertuples(index=False))
+
+
+async def _save_search(rows, engine, engines, output):
+    discovery = Discovery(engines)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        for row in rows:
+            case = {"name": row.name, "country": row.country, "aliases": list(row.aliases or [])}
+            details = format_site_details(row.name, row.country, engine)
+            data = await discovery.discover(case)
+            require_results(data)
+            record = {"site_id": int(row.site_id), **case, "details": details, "search": data}
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+            stream.flush()
+            console.print(f"Saved {len(data['hits'])} hosts for {row.name}")
+
+
+@app.command("candidate-search")
+def candidate_search(
+    output: Path = typer.Option(..., "--output", "-o", help="New search JSONL file."),
+    engines: Optional[List[str]] = typer.Option(
+        None, "--engine", help="Default jina-pair, two paid queries per site."
+    ),
+    countries: Optional[List[str]] = typer.Option(None, "--country"),
+    site_ids: Optional[List[int]] = typer.Option(None, "--site-id", "-s"),
+    limit: Optional[int] = typer.Option(None, "--limit", "-l", min=1),
+):
+    """Save ranked search results and site details without invoking models."""
+    if output.exists():
+        raise typer.BadParameter("Choose a new file to preserve saved searches.")
+    engine = get_engine()
+    rows = _filter_sites(get_sites(engine), countries, site_ids, limit)
+    asyncio.run(_save_search(rows, engine, engines, output))
+
+
+def _read_search(path, countries, site_ids, limit):
+    rows = []
+    seen = set()
+    allowed = {c.upper() for c in countries or []}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        row = SimpleNamespace(**json.loads(line))
+        if (allowed and row.country not in allowed) or (site_ids and row.site_id not in site_ids):
+            continue
+        if row.site_id in seen:
+            raise typer.BadParameter(f"Duplicate saved site {row.site_id}")
+        if not isinstance(row.search, dict) or not isinstance(row.search.get("hits"), list):
+            raise typer.BadParameter(f"Invalid saved search for site {row.site_id}")
+        require_results(row.search)
+        seen.add(row.site_id)
+        rows.append(row)
+    if not rows or set(site_ids or []) - seen:
+        raise typer.BadParameter("Missing requested sites in saved search.")
+    return rows[:limit]
+
+
 @app.command("candidate-run")
 def candidate_run(
-    shortlist_model: Optional[str] = typer.Option(None, "--shortlist-model", help="Shortlist provider (default qwen)."),
-    engines: Optional[List[str]] = typer.Option(None, "--engine", help="Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries)."),
-    countries: Optional[List[str]] = typer.Option(None, "--country", help="Filter by country code (repeatable)."),
-    trace_dir: Optional[Path] = typer.Option(None, "--trace-dir", help="Write search results and ranks separately per site."),
+    from_search: Optional[Path] = typer.Option(
+        None,
+        "--from-search",
+        exists=True,
+        dir_okay=False,
+        help="Reuse candidate-search JSONL without new searches.",
+    ),
+    shortlist_model: Optional[str] = typer.Option(
+        None, "--shortlist-model", help="Shortlist provider (default qwen)."
+    ),
+    engines: Optional[List[str]] = typer.Option(
+        None,
+        "--engine",
+        help="Defaults to jina-pair. Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries).",
+    ),
+    countries: Optional[List[str]] = typer.Option(
+        None, "--country", help="Filter by country code (repeatable)."
+    ),
+    trace_dir: Optional[Path] = typer.Option(
+        None, "--trace-dir", help="Write search results and ranks separately per site."
+    ),
     model: Optional[str] = MODEL_OPTION,
     output: Path = typer.Option(
         Path("outputs/candidate_retrieval_results.jsonl"),
@@ -821,30 +912,24 @@ def candidate_run(
         None,
         "--limit",
         "-l",
+        min=1,
         help="Limit the number of sites to process after applying filters.",
     ),
 ):
     """Run the CandidateRetrievalAgent via the CLI."""
-    engine = get_engine()
-    sites_df = get_sites(engine)
-    if countries:
-        sites_df = sites_df[sites_df["country"].isin([c.upper() for c in countries])]
-
-    if site_ids:
-        site_set = set(site_ids)
-        sites_df = sites_df[sites_df["site_id"].isin(site_set)]
-
-    if limit is not None:
-        sites_df = sites_df.head(limit)
-
-    if sites_df.empty:
-        console.print("[yellow]No sites match the given filters.[/yellow]")
-        raise typer.Exit(1)
+    if from_search is not None:
+        if engines or from_search.resolve() == output.resolve():
+            raise typer.BadParameter("Use a separate output and omit --engine for replay.")
+        engine = None
+        rows = _read_search(from_search, countries, site_ids, limit)
+    else:
+        engine = get_engine()
+        rows = _filter_sites(get_sites(engine), countries, site_ids, limit)
 
     asyncio.run(
         _run_candidate_retrieval_for_sites(
             output_path=output,
-            site_rows=list(sites_df.itertuples(index=False)),
+            site_rows=rows,
             shortlist_model=shortlist_model,
             engines=engines or None,
             trace_dir=trace_dir,

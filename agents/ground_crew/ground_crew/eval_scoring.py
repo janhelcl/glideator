@@ -36,7 +36,7 @@ def discovery_report(rows, models):
         "Each score is mean reference-host recall per site. The first query uses all available engines.",
         "A dash means no completed comparisons. The site counts show available searches and completed model comparisons.",
         "",
-        "| Country | Searches | Scored | First query | All queries | " + " | ".join(models) + " |",
+        "| Country | Searches | Scored | First query | All queries |" + "".join(f" {m} |" for m in models),
         "|---|---:|---:|---:|---:|" + "---:|" * len(models),
     ]
 
@@ -46,7 +46,7 @@ def discovery_report(rows, models):
     for country in [*sorted({row["country"] for row in rows}), "Overall"]:
         group = [r for r in rows if country == "Overall" or r["country"] == country]
         live = [r for r in group if "hits" in r]
-        paired = [r for r in live if all("score" in r["runs"].get(m, {}) for m in models)]
+        paired = [r for r in live if models and all("score" in r["runs"].get(m, {}) for m in models)]
         first, combined = [], []
         for row in live:
             attempts = [
@@ -66,9 +66,8 @@ def discovery_report(rows, models):
             )
         metrics = [percentage([r["runs"][m]["score"]["picked_recall"] for r in paired]) for m in models]
         lines.append(
-            f"| {country} | {len(live)}/{len(group)} | {len(paired)} | {percentage(first)} | {percentage(combined)} | "
-            + " | ".join(metrics)
-            + " |"
+            f"| {country} | {len(live)}/{len(group)} | {len(paired)} | {percentage(first)} | {percentage(combined)} |"
+            + "".join(f" {metric} |" for metric in metrics)
         )
     lines.extend(
         [
@@ -76,7 +75,7 @@ def discovery_report(rows, models):
             "First and all-query columns compare sites with a usable first query.",
             "Model columns use sites where every model finished.",
             "",
-            "### Browser results",
+            "### Search results",
             "",
             "| Engine | Usable queries | Unrelated | Errors | Skipped | Sites with a reference |",
             "|---|---:|---:|---:|---:|---:|",
@@ -125,7 +124,7 @@ def report(rows, sources, models):
     for source in sources:
         group = [r for r in rows if r["source"] == source]
         live = [r for r in group if "hits" in r]
-        paired = [r for r in live if all("score" in r["runs"].get(m, {}) for m in models)]
+        paired = [r for r in live if models and all("score" in r["runs"].get(m, {}) for m in models)]
         lines.extend(
             [
                 f"## {source}",
@@ -134,7 +133,7 @@ def report(rows, sources, models):
                 "",
             ]
         )
-        if source == "jina" and live:
+        if source in {"jina", "jina-pair"} and live:
             tokens = [r.get("search_tokens") for r in live]
             total = "unknown" if None in tokens else f"{sum(tokens):,}"
             lines.extend([f"Jina search tokens reported for completed requests — {total}", ""])
@@ -144,7 +143,7 @@ def report(rows, sources, models):
             for m, result in row["runs"].items():
                 if "error" in result:
                     lines.append(f"- {row['name']} ({m}) — {result['error']}")
-        if source == "combined":
+        if source in {"combined", "jina-pair"}:
             lines.extend(discovery_report(group, models))
         if not live:
             lines.append("")
@@ -166,7 +165,7 @@ def report(rows, sources, models):
             lines.append(
                 "Shuffled same-country candidates include the reference sites by construction. This tests selection only."
             )
-        if not paired:
+        if not paired or not models:
             continue
         lines.extend(
             [

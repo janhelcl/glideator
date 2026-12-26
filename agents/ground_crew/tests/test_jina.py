@@ -48,8 +48,8 @@ class JinaSearchTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(secret, str(ctx.exception))
 
     @patch("ground_crew.jina.search")
-    async def test_optional_one_query_and_short_site_name(self, search):
-        self.assertNotIn("jina", Discovery().engines)
+    async def test_explicit_one_query_and_short_site_name(self, search):
+        self.assertEqual(Discovery().engines, ("jina",))
         search.return_value = ([{"title": "Lot na górze Żar", "url": "https://club.pl"}], 10000)
         data = await Discovery(["jina"]).discover({"name": "Żar", "country": "PL"})
         search.assert_awaited_once_with("Żar paralotnictwo", "PL")

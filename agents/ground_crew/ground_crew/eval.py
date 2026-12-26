@@ -96,9 +96,13 @@ def save(path, data):
     tmp.replace(path)
 
 
-async def run(folder, ids, sources, models, search_only=False):
+async def run(folder, ids, sources, models, search_only=False, *, replay=False):
     load_dotenv()
-    for values in (ids, sources, models):
+    if replay and search_only:
+        raise ValueError("Choose search or replay")
+    if search_only:
+        models = []
+    for values in (ids, sources) if search_only else (ids, sources, models):
         if not values or len(set(values)) != len(values):
             raise ValueError("Supply unique, nonempty lists of sites, sources and models")
     sites = cases()
@@ -114,18 +118,35 @@ async def run(folder, ids, sources, models, search_only=False):
         "model_names": [resolve_model(m)[0].model for m in models],
     }
     config_path = folder / "config.json"
-    if config_path.exists() and json.loads(config_path.read_text()) != config:
-        raise ValueError("Different evaluation settings. Choose another output directory.")
+    if config_path.exists():
+        previous = json.loads(config_path.read_text())
+        if any(previous[k] != config[k] for k in ("ids", "sources", "queries")):
+            raise ValueError("Search settings changed. Choose another output directory.")
+        if previous["models"] and previous["instructions"] != INSTRUCTIONS:
+            raise ValueError("Shortlist instructions changed. Choose another output directory.")
+        names = dict(zip(previous["models"], previous["model_names"], strict=True))
+        for model, name in zip(models, config["model_names"], strict=True):
+            if names.setdefault(model, name) != name:
+                raise ValueError(f"Model identity changed for {model}")
+        config.update(models=list(names), model_names=list(names.values()))
+    elif replay:
+        raise ValueError("Missing saved search configuration")
+    if replay:
+        for source in sources:
+            for i in ids:
+                path = folder / f"{source}-{i}.json"
+                if not path.exists() or "hits" not in json.loads(path.read_text()):
+                    raise ValueError(f"Missing completed search in {path}")
     save(config_path, config)
     rows = []
     blocked = {}
-    discovery = Discovery()
+    discoveries = {"combined": Discovery(browser_search.ENGINES), "jina-pair": Discovery(["jina-pair"])}
     for source in sources:
         for i in ids:
             case = sites[i]
             path = folder / f"{source}-{i}.json"
             terms = config["queries"][str(i)]
-            query = terms if source == "combined" else terms[0]
+            query = terms[:2] if source == "jina-pair" else terms if source == "combined" else terms[0]
             row = {
                 "source": source,
                 "site_id": i,
@@ -144,6 +165,8 @@ async def run(folder, ids, sources, models, search_only=False):
                 row = cached
             rows.append(row)
             if "hits" not in row:
+                if replay:
+                    raise ValueError(f"Missing completed search in {path}")
                 if source in blocked:
                     row["error"] = "Skipped after " + blocked[source]
                     save(path, row)
@@ -152,10 +175,15 @@ async def run(folder, ids, sources, models, search_only=False):
                     if source == "jina":
                         hits, row["search_tokens"] = await jina.search(query, case["country"])
                         cost = None
-                    elif source == "combined":
-                        data = await discovery.discover(case)
+                    elif source in discoveries:
+                        data = await discoveries[source].discover(case)
                         row["attempts"] = data["attempts"]
-                        hits, cost = require_results(data), 0.0
+                        cost = 0.0
+                        if source == "jina-pair":
+                            tokens = [a.get("search_tokens") for a in data["attempts"]]
+                            row["search_tokens"] = None if None in tokens else sum(tokens)
+                            cost = None
+                        hits = require_results(data)
                     else:
                         hits, cost = await collect(source, case, sites, query)
                     if any(not host(hit["url"]) for hit in hits):
@@ -196,7 +224,7 @@ async def run(folder, ids, sources, models, search_only=False):
                 row["runs"][model] = result
                 save(path, row)
                 print(source, i, model, result.get("error", result.get("picks")), flush=True)
-    write_report(folder, rows, sources, models)
+    write_report(folder, rows, sources, config["models"])
     return rows
 
 
@@ -210,13 +238,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     subset = parser.add_mutually_exclusive_group()
-    subset.add_argument("--sites", type=int, nargs="+", default=DEFAULT_IDS)
+    subset.add_argument("--sites", type=int, nargs="+", default=None)
     subset.add_argument("--all-sites", action="store_true", help="Run every site with reference hosts.")
     parser.add_argument(
         "--sources",
         nargs="+",
-        choices=[*browser_search.ENGINES, "archive", "combined", "jina"],
-        default=["combined"],
+        choices=[*browser_search.ENGINES, "archive", "combined", "jina", "jina-pair"],
+        default=None,
     )
     parser.add_argument(
         "--models", nargs="+", default=["qwen", "openai:gpt-6-luna", "openai:gpt-6.2-sol"]
@@ -224,7 +252,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--report-only", action="store_true", help="Read the saved configuration and results offline."
     )
-    parser.add_argument("--search-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--search-only", action="store_true")
+    mode.add_argument("--replay", action="store_true", help="Require saved searches, never search live.")
     args = parser.parse_args()
     if args.report_only:
         config = json.loads((args.out / "config.json").read_text())
@@ -235,12 +265,15 @@ if __name__ == "__main__":
         ]
         write_report(args.out, rows, config["sources"], config["models"])
     else:
+        saved = args.out / "config.json"
+        config = json.loads(saved.read_text()) if saved.exists() else {}
         asyncio.run(
             run(
                 args.out,
-                list(cases()) if args.all_sites else args.sites,
-                args.sources,
+                list(cases()) if args.all_sites else args.sites or config.get("ids", DEFAULT_IDS),
+                args.sources or config.get("sources", ["jina-pair"]),
                 args.models,
                 args.search_only,
+                replay=args.replay,
             )
         )

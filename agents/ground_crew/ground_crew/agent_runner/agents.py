@@ -113,9 +113,9 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
         }
         self.trace = {}
 
-    async def run(self):
+    async def run(self, *, search=None):
         started = monotonic()
-        self.trace = await self.discovery.discover(self.case)
+        self.trace = dict(search) if search is not None else await self.discovery.discover(self.case)
         hits = require_results(self.trace)
         selection = await select(self.shortlist_model, self.case, hits) if hits else None
         self.trace["selection"] = selection

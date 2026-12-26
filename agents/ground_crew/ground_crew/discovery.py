@@ -86,7 +86,7 @@ def require_results(data):
 
 class Discovery:
     def __init__(self, engines=None):
-        selected = tuple(ENGINES if engines is None else engines)
+        selected = ("jina-pair",) if engines is None else tuple(engines)
         self.jina_count = 2 if "jina-pair" in selected else 1
         self.engines = tuple(dict.fromkeys("jina" if e == "jina-pair" else e for e in selected))
         if not self.engines or set(self.engines) - ENGINES.keys() - {"jina"}:
