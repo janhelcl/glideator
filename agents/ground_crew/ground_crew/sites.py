@@ -7,13 +7,13 @@ from sqlalchemy.engine import Engine
 def get_sites(engine: Engine) -> pd.DataFrame:
     """Return a DataFrame with all paragliding sites available in the mart."""
     query = """
-    SELECT
-        site_id,
-        name,
-        country
-    FROM glideator_mart.dim_sites
-    WHERE site_id <= 170 -- and site_id <= 248
-    ORDER BY site_id
+    SELECT s.site_id, s.name, s.country, ARRAY(
+        SELECT DISTINCT p.name FROM source.spots p
+        WHERE p.site_id = s.site_id AND p.type = 'takeoff' AND p.name IS NOT NULL
+        ORDER BY p.name
+    ) || ARRAY_REMOVE(ARRAY[CASE WHEN RIGHT(s.xc_name, 3) <> '...' THEN s.xc_name END], NULL) AS aliases
+    FROM glideator_mart.dim_sites s
+    ORDER BY row_number() OVER (PARTITION BY s.country ORDER BY s.site_id), s.country
     """
     return pd.read_sql(query, engine)
 

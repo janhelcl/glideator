@@ -103,7 +103,12 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         fixture = Path(__file__).resolve().parents[1] / "outputs/candidate_retrieval_results.jsonl"
         legacy = json.loads(fixture.read_text().splitlines()[0])["result"]
         output = RetrievalResult.model_validate(legacy["structured_output"])
-        with tempfile.TemporaryDirectory() as tmp, patch.object(cli, "format_site_details", return_value="site"), \
+        hits = [{"url": c.url, "alternatives": []} for c in output.candidate_websites]
+        selection = {"model": "qwen4-35b-a3b-local", "input_tokens": 2, "output_tokens": 1,
+                     "cached_input_tokens": 1, "requests": 1, "cost_usd": None, "picks": list(range(1, len(hits)+1))}
+        with patch("ground_crew.agent_runner.agents.Discovery.discover", return_value={"hits": hits}), \
+                patch("ground_crew.agent_runner.agents.select", return_value=selection), \
+                tempfile.TemporaryDirectory() as tmp, patch.object(cli, "format_site_details", return_value="site"), \
                 patch("ground_crew.agent_runner.agents.Agent") as agent:
             agent.return_value.run = AsyncMock(side_effect=[history(status="timeout"), history(output, cost=None)])
             path = Path(tmp) / "sites.jsonl"
@@ -116,20 +121,20 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.keys(), legacy.keys())
             self.assertEqual(result["structured_output"], legacy["structured_output"])
             self.assertTrue(result["is_successful"])
-            self.assertEqual(result["duration_seconds"], 4)
+            self.assertGreater(result["duration_seconds"], 0)
             stats = result["usage_stats"]
             self.assertEqual(stats.keys(), legacy["usage_stats"].keys())
             model = stats["by_model"]["qwen4-35b-a3b-local"]
             self.assertEqual(model.keys(), next(iter(legacy["usage_stats"]["by_model"].values())).keys())
-            self.assertEqual(stats["total_tokens"], 30)
-            self.assertEqual(stats["total_prompt_cached_tokens"], 6)
-            self.assertEqual(model["invocations"], 2)
+            self.assertEqual(stats["total_tokens"], 33)
+            self.assertEqual(stats["total_prompt_cached_tokens"], 7)
+            self.assertEqual(model["invocations"], 3)
             self.assertIsNone(stats["total_cost"])
             engine = MagicMock()
             cli.load_extraction_run(record, engine)
             params = engine.begin.return_value.__enter__.return_value.execute.call_args_list[0].args[1]
             self.assertEqual(params["model"], model["model"])
-            self.assertEqual(params["usage_total_tokens"], 30)
+            self.assertEqual(params["usage_total_tokens"], 33)
             self.assertIsNone(params["usage_total_cost"])
 
     async def test_verdict_and_missing_output(self):

@@ -229,9 +229,14 @@ async def _run_candidate_retrieval_for_sites(
     site_rows,
     engine,
     model: Optional[str] = None,
+    shortlist_model: Optional[str] = None,
+    engines: Optional[List[str]] = None,
+    trace_dir: Optional[Path] = None,
 ):
     """Run the CandidateRetrievalAgent for the provided site rows."""
-    retrieval_agent = CandidateRetrievalAgent(model=model)
+    retrieval_agent = CandidateRetrievalAgent(model=model, shortlist_model=shortlist_model, engines=engines)
+    if trace_dir:
+        trace_dir.mkdir(parents=True, exist_ok=True)
     total_sites = len(site_rows)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -247,11 +252,20 @@ async def _run_candidate_retrieval_for_sites(
             console.rule(f"[bold]Site {idx}/{total_sites}: {site_name} ({country})[/bold]")
             try:
                 site_details = format_site_details(site_name, country, engine)
-                retrieval_agent.set_task(site_details)
+                retrieval_agent.set_task(
+                    site_details, name=site_name, country=country, aliases=getattr(row, "aliases", None)
+                )
 
                 console.print(f"[italic]Running agent for site_id={site_id}...[/italic]")
                 start_time = monotonic()
-                result = await retrieval_agent.run()
+                try:
+                    result = await retrieval_agent.run()
+                finally:
+                    if trace_dir:
+                        trace = {"site_id": site_id, "name": site_name, "country": country, **retrieval_agent.trace}
+                        (trace_dir / f"{site_id}.json").write_text(
+                            json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8"
+                        )
                 duration = monotonic() - start_time
 
                 record = {
@@ -786,6 +800,10 @@ def export_resources(
 
 @app.command("candidate-run")
 def candidate_run(
+    shortlist_model: Optional[str] = typer.Option(None, "--shortlist-model", help="Shortlist provider (default qwen)."),
+    engines: Optional[List[str]] = typer.Option(None, "--engine", help="Repeat to select google, bing, duckduckgo or seznam."),
+    countries: Optional[List[str]] = typer.Option(None, "--country", help="Filter by country code (repeatable)."),
+    trace_dir: Optional[Path] = typer.Option(None, "--trace-dir", help="Write search results and ranks separately per site."),
     model: Optional[str] = MODEL_OPTION,
     output: Path = typer.Option(
         Path("outputs/candidate_retrieval_results.jsonl"),
@@ -809,6 +827,8 @@ def candidate_run(
     """Run the CandidateRetrievalAgent via the CLI."""
     engine = get_engine()
     sites_df = get_sites(engine)
+    if countries:
+        sites_df = sites_df[sites_df["country"].isin([c.upper() for c in countries])]
 
     if site_ids:
         site_set = set(site_ids)
@@ -825,6 +845,9 @@ def candidate_run(
         _run_candidate_retrieval_for_sites(
             output_path=output,
             site_rows=list(sites_df.itertuples(index=False)),
+            shortlist_model=shortlist_model,
+            engines=engines or None,
+            trace_dir=trace_dir,
             model=model,
             engine=engine,
         )

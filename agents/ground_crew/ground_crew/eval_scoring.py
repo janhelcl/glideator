@@ -1,17 +1,8 @@
 """Metrics against incomplete historical host references."""
 
 from statistics import mean
-from urllib.parse import urlsplit
 
-
-def host(url):
-    try:
-        parts = urlsplit(url)
-        if parts.scheme in ("http", "https") and parts.hostname:
-            return parts.hostname.lower().rstrip(".").removeprefix("www.")
-    except ValueError:
-        pass
-    return ""
+from .discovery import host
 
 
 def score(reference_urls, ranked_urls, picks):
@@ -34,6 +25,91 @@ def score(reference_urls, ranked_urls, picks):
         "picked_urls": urls,
         "unjudged_urls": [url for url in urls if host(url) not in refs],
     }
+
+
+def discovery_report(rows, models):
+    """Compare query coverage before ranking and after model selection."""
+    lines = [
+        "",
+        "### Country coverage",
+        "",
+        "Each score is mean reference-host recall per site. The first query uses all available engines.",
+        "A dash means no completed comparisons. The site counts show available searches and completed model comparisons.",
+        "",
+        "| Country | Searches | Scored | First query | All queries | " + " | ".join(models) + " |",
+        "|---|---:|---:|---:|---:|" + "---:|" * len(models),
+    ]
+
+    def percentage(values):
+        return f"{mean(values):.1%}" if values else "—"
+
+    for country in [*sorted({row["country"] for row in rows}), "Overall"]:
+        group = [r for r in rows if country == "Overall" or r["country"] == country]
+        live = [r for r in group if "hits" in r]
+        paired = [r for r in live if all("score" in r["runs"].get(m, {}) for m in models)]
+        first, combined = [], []
+        for row in live:
+            attempts = [
+                a
+                for a in row["attempts"]
+                if a["query"] == row["query"][0] and "hits" in a and "excluded" not in a
+            ]
+            if not attempts:
+                continue
+            first.append(
+                score(row["reference_urls"], [h["url"] for a in attempts for h in a["hits"]], [])[
+                    "recall_all"
+                ]
+            )
+            combined.append(
+                score(row["reference_urls"], [h["url"] for h in row["hits"]], [])["recall_all"]
+            )
+        metrics = [percentage([r["runs"][m]["score"]["picked_recall"] for r in paired]) for m in models]
+        lines.append(
+            f"| {country} | {len(live)}/{len(group)} | {len(paired)} | {percentage(first)} | {percentage(combined)} | "
+            + " | ".join(metrics)
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
+            "First and all-query columns compare sites with a usable first query.",
+            "Model columns use sites where every model finished.",
+            "",
+            "### Browser results",
+            "",
+            "| Engine | Usable queries | Unrelated | Errors | Skipped | Sites with a reference |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for engine in sorted({a["engine"] for row in rows for a in row.get("attempts", [])}):
+        usable = errors = unrelated = skipped = matches = 0
+        for row in rows:
+            found = set()
+            for a in row.get("attempts", []):
+                if a["engine"] != engine:
+                    continue
+                if "excluded" in a:
+                    unrelated += 1
+                elif "hits" in a:
+                    usable += 1
+                    found.update(host(h["url"]) for h in a["hits"])
+                elif a["error"].startswith("Skipped"):
+                    skipped += 1
+                else:
+                    errors += 1
+            matches += bool(found.intersection(map(host, row["reference_urls"])))
+        lines.append(f"| {engine} | {usable} | {unrelated} | {errors} | {skipped} | {matches} |")
+    lines.extend(
+        [
+            "",
+            "### Combined ranking",
+            "",
+            "Ranks below refer to merged hosts, ordered by query coverage, engine coverage and best position.",
+            "",
+        ]
+    )
+    return lines
 
 
 def report(rows, sources, models):
@@ -64,6 +140,8 @@ def report(rows, sources, models):
             for m, result in row["runs"].items():
                 if "error" in result:
                     lines.append(f"- {row['name']} ({m}) — {result['error']}")
+        if source == "combined":
+            lines.extend(discovery_report(group, models))
         if not live:
             lines.append("")
             continue

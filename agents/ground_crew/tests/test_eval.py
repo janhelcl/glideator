@@ -7,8 +7,10 @@ from unittest.mock import patch
 from playwright.async_api import async_playwright
 
 from ground_crew import eval as benchmark
+from ground_crew.agent_runner.shortlist import prompt
+from ground_crew.browser_search import direct_url
 from ground_crew.eval_scoring import host, report, score
-from ground_crew.eval_search import archive, direct_url
+from ground_crew.eval_search import archive
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -40,7 +42,7 @@ class DiscoveryTests(unittest.TestCase):
             case = sites[i]
             hits = archive(case, sites.values())
             self.assertEqual(hits, archive(case, sites.values()))
-            data = json.loads(benchmark.prompt(case, hits))
+            data = json.loads(prompt(case, hits))
             self.assertEqual(set(data), {"site", "country", "results"})
             self.assertTrue(all(set(r) == {"index", "title", "url"} for r in data["results"]))
             refs = [r["url"] for r in case["resources"]]
@@ -65,8 +67,8 @@ class BrowserTests(unittest.IsolatedAsyncioTestCase):
                     ("duckduckgo", "first.cz", "Rules"),
                     ("seznam", "second.cz", "Launch fees"),
                 ]:
-                    selector = benchmark.eval_search.ENGINES[name][1]
-                    hits = await page.locator(selector).evaluate_all(benchmark.eval_search.EXTRACT)
+                    selector = benchmark.browser_search.ENGINES[name][1]
+                    hits = await page.locator(selector).evaluate_all(benchmark.browser_search.EXTRACT)
                     self.assertEqual(len(hits), 1)
                     self.assertEqual(host(hits[0]["url"]), domain)
                     self.assertIn(text, hits[0]["snippet"])

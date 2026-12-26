@@ -1,9 +1,15 @@
+import json
+import os
+import re
 from collections import Counter
+from time import monotonic
 
 from browser_use import Agent, Browser
 
+from ..discovery import Discovery, host, require_results
 from . import prompts, schemas, utils
 from .models import resolve_model
+from .shortlist import select
 
 
 def usage_stats(model, usage, cost):
@@ -65,12 +71,15 @@ class BrowserUseBaseAgent:
             "duration_seconds": duration,
         }
 
+    def browser_options(self):
+        return {}
+
     async def _run_single_try(self):
         # Browser Use enables screenshots automatically and only accepts an explicit opt-out.
         vision_options = {} if self.use_vision else {"use_vision": False}
         agent = Agent(
             task=self.task,
-            browser=Browser("chromium", headless=True),
+            browser=Browser("chromium", headless=True, **self.browser_options()),
             llm=self.llm,
             output_model_schema=self.output_model_schema,
             **vision_options,
@@ -84,11 +93,104 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
     output_model_schema = schemas.RetrievalResult
     task_prompt = prompts.retrieval_instructions
 
-    def set_task(self, site_details: str):
-        self.task = self.task_prompt.safe_substitute(
-            site_details=site_details,
+    def __init__(self, model=None, *, shortlist_model=None, engines=None):
+        super().__init__(model)
+        self.shortlist_model = shortlist_model or os.getenv("GROUND_CREW_SHORTLIST_MODEL", "qwen")
+        self.discovery = Discovery(engines)
+
+    def browser_options(self):
+        domains = [d for h in sorted(self.allowed_hosts) for d in (h, "www." + h)]
+        return {"allowed_domains": domains, "block_ip_addresses": True}
+
+    def set_task(self, site_details: str, *, name=None, country=None, aliases=None):
+        self.site_details = site_details
+        first = site_details.splitlines()[0]
+        match = re.fullmatch(r"(.+) \(([A-Za-z]{2})\)", first)
+        self.case = {
+            "name": name or (match[1] if match else first),
+            "country": country or (match[2] if match else ""),
+            "aliases": aliases or [],
+        }
+        self.trace = {}
+
+    async def run(self):
+        started = monotonic()
+        self.trace = await self.discovery.discover(self.case)
+        hits = require_results(self.trace)
+        selection = await select(self.shortlist_model, self.case, hits) if hits else None
+        self.trace["selection"] = selection
+        picks = selection["picks"] if selection else []
+        if any(not 1 <= i <= len(hits) for i in picks):
+            raise ValueError("Invalid shortlist index")
+        sites = [
+            [hits[i - 1]["url"], *[p["url"] for p in hits[i - 1]["alternatives"][:3]]]
+            for i in dict.fromkeys(picks)
+        ]
+        if not sites:
+            return {
+                "structured_output": {"candidate_websites": []},
+                "usage_stats": shortlist_usage(selection)
+                if selection
+                else usage_stats(self.llm.model, Counter(), 0),
+                "is_successful": True,
+                "duration_seconds": monotonic() - started,
+            }
+        self.task = self.task_prompt.substitute(
+            site_details=self.site_details,
+            shortlist=json.dumps(sites, ensure_ascii=False),
             current_date=utils.get_current_date(),
         )
+        self.allowed_hosts = {host(urls[0]) for urls in sites}
+        result = await super().run()
+        result["duration_seconds"] = monotonic() - started
+        add_shortlist_usage(result["usage_stats"], selection)
+        if result["is_successful"]:
+            candidates = result["structured_output"]["candidate_websites"]
+            if any(host(c["url"]) not in self.allowed_hosts for c in candidates):
+                raise ValueError("Investigation returned an unlisted host")
+        return result
+
+
+def shortlist_usage(selection):
+    return usage_stats(
+        selection["model"],
+        {
+            "input": selection["input_tokens"],
+            "output": selection["output_tokens"],
+            "cache_read": selection["cached_input_tokens"],
+            "requests": selection["requests"],
+        },
+        selection["cost_usd"],
+    )
+
+
+def add_shortlist_usage(stats, selection):
+    """Keep the investigating model first for legacy SQL consumers."""
+    extra = shortlist_usage(selection)
+    for key in (
+        "total_prompt_tokens",
+        "total_prompt_cached_tokens",
+        "total_completion_tokens",
+        "total_tokens",
+        "entry_count",
+    ):
+        stats[key] += extra[key]
+    costs = (stats["total_cost"], extra["total_cost"])
+    stats["total_cost"] = None if None in costs else sum(costs)
+    model = selection["model"]
+    if model in stats["by_model"]:
+        stats["by_model"] = usage_stats(
+            model,
+            {
+                "input": stats["total_prompt_tokens"],
+                "output": stats["total_completion_tokens"],
+                "cache_read": stats["total_prompt_cached_tokens"],
+                "requests": stats["entry_count"],
+            },
+            stats["total_cost"],
+        )["by_model"]
+    else:
+        stats["by_model"].update(extra["by_model"])
 
 
 class WebcamExtractorAgent(BrowserUseBaseAgent):

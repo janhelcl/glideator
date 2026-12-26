@@ -41,36 +41,68 @@ while successful negative results still record `found=false`. The JSONL loader s
 
 Run offline tests with `poetry run python -m unittest discover -s tests`.
 
-## Comparing search and candidate selection
+## International discovery
 
-See the [12-site browser pilot](outputs/eval-pilot.md) for results.
-Run from `agents/ground_crew`. The default pilot uses Raná, Jeviněves, Čerťák,
-Orešany, Schöckl and Bezau. It includes a personal site on a shared domain,
-regional clubs serving multiple launches, and sites with several known operators.
+`candidate-run` searches for every site in the mart unless you filter it.
+A limited batch cycles through countries before taking a second site per country.
+Use `--country` repeatedly for multiple countries or `--site-id` for specific launches.
+Run these commands from `agents/ground_crew` after `poetry run playwright install chromium`.
 
 ```bash
-poetry run python -m ground_crew.eval --out outputs/eval/live \
-  --sources seznam duckduckgo --models qwen openai:gpt-6-luna openai:gpt-6.2-sol
-
-poetry run python -m ground_crew.eval --out outputs/eval/replay \
-  --sources archive --models qwen openai:gpt-6-luna
+poetry run ground-crew candidate-run --country FR --limit 1 \
+  --shortlist-model qwen --model openai:gpt-6-luna \
+  --trace-dir outputs/eval/traces --output outputs/eval/candidates.jsonl
 ```
 
-Add `--sites 10 12` to choose a subset. IDs must have historical resources and
-a supported query language (CZ, SK or AT). Each live source gets the same
-local-language query per site. Seznam and DuckDuckGo run through Playwright
-Chromium with a fresh cookie jar per query. The harness reads up to 20 result
-links, including page two when available. Rank refers to the extracted links
-and can include sponsored links. Neither source reads personal browser profiles.
-Cloud models require their own credentials and may incur charges. The archive
-skips live search but still calls the selected models.
+1. Search for the site, a local club and takeoff rules. Production uses a distinct
+   takeoff or XC name for the third query when available. Swiss queries span German,
+   French and Italian. All 13 current countries have local terms. Additional countries
+   fall back to English.
+2. Google, Bing, DuckDuckGo and Seznam run concurrently through Playwright, with
+   a clean browser per query and up to 20 results each. Use repeatable `--engine`
+   options to restrict engines. An engine stops for the batch on a challenge or
+   two consecutive failures within a site. Some engines include sponsored results.
+3. Drop result lists containing none of the query terms of four or more characters
+   after accent normalization. Group URLs by hostname, ignoring www. Rank hosts by
+   number of distinct queries, engines and best position. Traces retain original
+   URLs, queries, positions, skipped searches and failures.
+4. The shortlist model selects up to five hosts using titles, snippets and links.
+   It defaults to local Qwen. Set `GROUND_CREW_SHORTLIST_MODEL` or `--shortlist-model`
+   independently of the investigation model. Browser Use receives only selected
+   hosts with up to four links each. Its domain guard restricts browser navigation.
+   The normal candidate JSONL and database schema stay unchanged.
+5. A failed search with no usable links produces an error record. A completed
+   shortlist with no plausible sites skips investigation. Token counts include
+   both models. Total cost is unknown if either model lacks pricing.
 
-The harness saves one ranked list per site and source. All models receive the
-same titles, URLs and available snippets, with no reference labels. They pick
-up to five links to investigate. The harness does not run model-generated code,
-visit candidate pages, or write to the database. It evaluates discovery and
-shortlisting only. It does not evaluate query generation, evidence extraction
-or whether a webcam works.
+## Comparing search and candidate selection
+
+The [international pilot](outputs/eval-international.md) covers two sites from each
+of AT, CH, CZ, DE, ES, FR, HU, IT, PL, PT, RO, SI and SK. The
+[earlier pilot](outputs/eval-pilot.md) used different sites and a single query.
+
+```bash
+# Collect browser results only. Omit --search-only on the second run to reuse them.
+poetry run python -m ground_crew.eval --out outputs/eval/live --search-only
+poetry run python -m ground_crew.eval --out outputs/eval/live
+
+# Compare individual engines on the first query.
+poetry run python -m ground_crew.eval --out outputs/eval/engines \
+  --sites 82 133 185 251 --sources google bing duckduckgo seznam \
+  --models qwen openai:gpt-6-luna
+```
+
+The default source is `combined`. It uses the same search and ranking pipeline
+as production, with fixed site names and no live database dependency. Select
+`--sites` or `--all-sites` for all 230 reference sites. The default models are
+Qwen, GPT-6 Luna and GPT-6.2 Sol. Cloud requests can incur charges.
+
+Models receive identical candidate data without reference labels. The eval ends
+at shortlisting. It does not investigate websites or write to the database.
+The combined report compares first-query recall with the full pool, tracks
+engine availability and shows model performance by country. The first-query
+comparison includes only sites with usable first-query results. Combined rank
+means position in the merged host list, not the original search result rank.
 
 - `report.md` shows first reference rank, mean reference recall at 5, 10 and
   full returned depth for live searches, then model recall and elapsed time.
@@ -83,7 +115,9 @@ or whether a webcam works.
   Use a new folder for an independent run. Do not mix simultaneous writers.
   Add `--report-only` to rebuild the report from saved files without calling any API.
 - References use `outputs/site_resources.json` joined by site ID to names in
-  `outputs/candidate_retrieval_results_full.jsonl`. Exact host matching ignores
+  `outputs/candidate_retrieval_results_full.jsonl`. Romania was missing from
+  these exports. Its two operator references are [Come Fly for Bunloc](https://comefly.ro/zbor-parapanta-brasov/)
+  and [Club Aeron for Clopotiva](https://clubaeron.ro/ro/despre-noi). Exact host matching ignores
   www and keeps shared hosting subdomains separate. Historical hosts can be
   stale or incomplete. Review unfamiliar picks before judging precision.
 - Archive mode shuffles historical titles and URLs alongside same-country
