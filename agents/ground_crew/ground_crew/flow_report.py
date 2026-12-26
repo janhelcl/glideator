@@ -35,6 +35,8 @@ def report(folder):
         "Feature tests start from historical candidate",
         "pages, independently of the investigation outputs.",
         "",
+        f"Agents and independent validation used {'headless' if manifest.get('headless', True) else 'headed'} Chromium.",
+        "",
         "Known hosts and feature URLs are incomplete historical labels. URL validation checks",
         "reachability. Reachable alternate feature URLs and unfamiliar hosts require review.",
         "",

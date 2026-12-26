@@ -116,7 +116,13 @@ async def execute(task, model, manifest):
             print(f"Browser result {history.status}, success={history.is_successful()}", flush=True)
             return history
 
-    with patch.object(agents, "Agent", BoundedAgent):
+    browser_factory = agents.Browser
+
+    def browser(*args, **kwargs):
+        kwargs["headless"] = manifest.get("headless", True)
+        return browser_factory(*args, **kwargs)
+
+    with patch.object(agents, "Agent", BoundedAgent), patch.object(agents, "Browser", browser):
         if stage == "investigation":
             runner.set_task(f"{task['name']} ({task['country']})")
             with (

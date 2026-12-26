@@ -166,6 +166,9 @@ The report includes failed runs in the denominator. It measures recovery of
 known hosts after browser validation. Feature matching measures recovery of a
 known URL when both the source and a historical reference are reachable.
 Additional live URLs need review. Use a fresh folder for an independent run.
+For a headed replay, copy only the manifest into a fresh output folder, set
+`"headless": false` in the copy, and run the evaluation and validation with an
+available graphical display.
 
 ## Database model
 
