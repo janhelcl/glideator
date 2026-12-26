@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from playwright.async_api import Error as BrowserError
 from pydantic_ai.exceptions import AgentRunError, UserError
 
-from . import browser_search, eval_search
+from . import browser_search, eval_search, jina
 from .agent_runner.models import resolve_model
 from .agent_runner.shortlist import INSTRUCTIONS, select
 from .discovery import Discovery, require_results
@@ -149,7 +149,10 @@ async def run(folder, ids, sources, models, search_only=False):
                     save(path, row)
                     continue
                 try:
-                    if source == "combined":
+                    if source == "jina":
+                        hits, row["search_tokens"] = await jina.search(query, case["country"])
+                        cost = None
+                    elif source == "combined":
                         data = await discovery.discover(case)
                         row["attempts"] = data["attempts"]
                         hits, cost = require_results(data), 0.0
@@ -212,7 +215,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--sources",
         nargs="+",
-        choices=[*browser_search.ENGINES, "archive", "combined"],
+        choices=[*browser_search.ENGINES, "archive", "combined", "jina"],
         default=["combined"],
     )
     parser.add_argument(

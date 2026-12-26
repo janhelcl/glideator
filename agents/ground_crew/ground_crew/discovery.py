@@ -7,6 +7,7 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.async_api import Error as BrowserError
 
+from . import jina
 from .browser_search import ENGINES, search
 from .queries import queries
 
@@ -34,11 +35,13 @@ def related(query, hits):
             c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c)
         )
 
-    terms = [t for t in re.findall(r"\w+", normalize(query)) if len(t) >= 4]
+    terms = [t for t in re.findall(r"\w+", normalize(query)) if len(t) >= 3]
     text = normalize(
         " ".join(unquote(hit["url"]) + " " + hit["title"] + " " + hit.get("snippet", "") for hit in hits)
     )
-    return not terms or any(t in text for t in terms)
+    return not terms or any(
+        t in text if len(t) >= 4 else re.search(rf"\b{re.escape(t)}\b", text) for t in terms
+    )
 
 
 def merge_hits(attempts):
@@ -84,20 +87,24 @@ def require_results(data):
 class Discovery:
     def __init__(self, engines=None):
         self.engines = tuple(dict.fromkeys(ENGINES if engines is None else engines))
-        if not self.engines or set(self.engines) - ENGINES.keys():
-            raise ValueError(f"Choose at least one of {', '.join(ENGINES)}")
+        if not self.engines or set(self.engines) - ENGINES.keys() - {"jina"}:
+            raise ValueError(f"Choose at least one of {', '.join(ENGINES)}, jina")
         self.blocked = {}
 
-    async def _search_engine(self, engine, terms):
+    async def _search_engine(self, engine, terms, country):
         attempts = []
-        for term in terms:
+        # Match the single-query Jina benchmark and cap use of the shared account.
+        for term in terms[:1] if engine == "jina" else terms:
             attempt = {"engine": engine, "query": term}
             attempts.append(attempt)
             if engine in self.blocked:
                 attempt["error"] = "Skipped after " + self.blocked[engine]
                 continue
             try:
-                hits, _ = await search(engine, term)
+                if engine == "jina":
+                    hits, attempt["search_tokens"] = await jina.search(term, country)
+                else:
+                    hits, _ = await search(engine, term)
                 if hits and not any(host(hit["url"]) for hit in hits):
                     raise ValueError("No direct website URLs")
                 attempt["hits"] = hits
@@ -109,6 +116,8 @@ class Discovery:
 
     async def discover(self, case):
         terms = queries(case["name"], case["country"], case.get("aliases"))
-        batches = await asyncio.gather(*(self._search_engine(e, terms) for e in self.engines))
+        batches = await asyncio.gather(
+            *(self._search_engine(e, terms, case["country"]) for e in self.engines)
+        )
         attempts = [a for batch in batches for a in batch]
         return {"attempts": attempts, "hits": merge_hits(attempts)}

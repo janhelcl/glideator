@@ -134,6 +134,10 @@ def report(rows, sources, models):
                 "",
             ]
         )
+        if source == "jina" and live:
+            tokens = [r.get("search_tokens") for r in live]
+            total = "unknown" if None in tokens else f"{sum(tokens):,}"
+            lines.extend([f"Jina search tokens reported for completed requests — {total}", ""])
         for row in group:
             if "error" in row:
                 lines.append(f"- {row['name']} — {row['error']}")

@@ -62,8 +62,8 @@ poetry run ground-crew candidate-run --country FR --limit 1 \
    a clean browser per query and up to 20 results each. Use repeatable `--engine`
    options to restrict engines. An engine stops for the batch on a challenge or
    two consecutive failures within a site. Some engines include sponsored results.
-3. Drop result lists containing none of the query terms of four or more characters
-   after accent normalization. Group URLs by hostname, ignoring www. Rank hosts by
+3. Drop result lists containing none of the query terms after accent normalization.
+   Three-letter terms match whole words. Shorter terms are ignored. Group URLs by hostname, ignoring www. Rank hosts by
    number of distinct queries, engines and best position. Traces retain original
    URLs, queries, positions, skipped searches and failures.
 4. The shortlist model selects up to five hosts using titles, snippets and links.
@@ -74,6 +74,24 @@ poetry run ground-crew candidate-run --country FR --limit 1 \
 5. A failed search with no usable links produces an error record. A completed
    shortlist with no plausible sites skips investigation. Token counts include
    both models. Total cost is unknown if either model lacks pricing.
+
+## Optional Jina Search
+
+[International search comparison](outputs/eval-jina.md) covers the same 26 launches as the browser pilot.
+Jina is opt-in. It sends the first localized query and country code to `s.jina.ai`
+once per site, requesting titles, URLs and snippets only. The key comes from
+`JINA_API_KEY` or `~/.config/xc-backfill/jina_api_key`, shared with XContest.
+The pilot used 10,000 Jina tokens per request. Search tokens are separate from
+LLM usage and are recorded in the search trace or evaluation JSON.
+
+```bash
+poetry run python -m ground_crew.eval --sources jina --search-only --out outputs/eval/jina
+poetry run ground-crew candidate-run --country IT --limit 1 --engine jina --engine seznam \
+  --model qwen --trace-dir outputs/eval/traces --output outputs/eval/candidates.jsonl
+```
+
+Passing `--engine` replaces the default engine list. The example runs one Jina
+query alongside three Seznam queries. With no flags the defaults remain browser-only.
 
 ## Comparing search and candidate selection
 
