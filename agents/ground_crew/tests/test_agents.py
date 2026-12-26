@@ -30,7 +30,7 @@ class ModelTests(unittest.TestCase):
         os.environ["GROUND_CREW_MODEL"] = "qwen"
         os.environ["OPENAI_API_KEY"] = "unrelated"
         llm, vision = resolve_model()
-        self.assertFalse(vision)
+        self.assertTrue(vision)
         self.assertIsInstance(llm, ChatOpenAI)
         self.assertEqual(llm.base_url, "http://127.0.0.1:11435/v1")
         self.assertEqual(llm.api_key, "local")
@@ -44,7 +44,16 @@ class ModelTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolve_model(value)
 
+    def test_qwen_vision(self):
+        agent = WebcamExtractorAgent("qwen")
+        agent.set_task("https://example.org")
+        self.assertIn("Use a screenshot", agent.task)
+        os.environ["GROUND_CREW_QWEN_VISION"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "GROUND_CREW_QWEN_VISION"):
+            resolve_model("qwen")
+
     def test_local_overrides(self):
+        os.environ["GROUND_CREW_QWEN_VISION"] = "false"
         os.environ.update(GROUND_CREW_QWEN_MODEL="custom", GROUND_CREW_QWEN_BASE_URL="http://localhost:8000/v1")
         agent = MeteostationExtractorAgent("qwen")
         agent.set_task("https://example.org")
@@ -100,7 +109,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             path = Path(tmp) / "sites.jsonl"
             row = SimpleNamespace(site_id=1, name="site", country="CZ")
             await cli._run_candidate_retrieval_for_sites(path, [row], None, model="qwen")
-            self.assertIs(agent.call_args.kwargs["use_vision"], False)
+            self.assertNotIn("use_vision", agent.call_args.kwargs)
             self.assertEqual(agent.call_args.kwargs["browser"].kind, "chromium")
             record = json.loads(path.read_text())
             result = record["result"]

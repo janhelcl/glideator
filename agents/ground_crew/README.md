@@ -13,7 +13,7 @@ In Python, pass the same selection to the constructor, e.g. `WebcamExtractorAgen
 
 | Selection | Configuration |
 | --- | --- |
-| `qwen` | Local text-only Qwen 4 over OpenAI-compatible chat completions |
+| `qwen` | Local multimodal Qwen 4 over OpenAI-compatible chat completions |
 | `google:MODEL` | `GOOGLE_API_KEY` or `GEMINI_API_KEY` |
 | `openai:MODEL` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` |
 | `browser-use:MODEL` | `BROWSER_USE_API_KEY`, e.g. `browser-use:bu-4.0-mini` |
@@ -28,8 +28,8 @@ poetry run ground-crew meteostation-run --limit 1 --model google:gemini-3.8-flas
 The local service must already be running. `GROUND_CREW_QWEN_BASE_URL` defaults to
 `http://127.0.0.1:11435/v1` and `GROUND_CREW_QWEN_MODEL` to `qwen4-35b-a3b-local`.
 Set `GROUND_CREW_QWEN_API_KEY` only if the server requires authentication.
-Qwen checks page text, DOM elements and timestamps. It cannot visually confirm camera images.
-Other selections assume a vision-capable model.
+Qwen can use browser screenshots by default. For a text-only server, set
+`GROUND_CREW_QWEN_VISION=false` to use page text, DOM elements and timestamps instead.
 
 Browser Use runs model-generated Python. Use an isolated environment with limited credentials
 when visiting untrusted sites. A fresh headless browser profile does not isolate Python.
