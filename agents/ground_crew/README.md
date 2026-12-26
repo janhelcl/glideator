@@ -145,6 +145,28 @@ means position in the merged host list, not the original search result rank.
   alternatives with the site ID as seed. Reference inclusion is guaranteed.
   Its positions say nothing about real search ranking.
 
+## Live browser evaluation
+
+The live evaluation samples one launch per country from a completed paired
+shortlist evaluation and reuses Luna’s ranked picks for both investigators.
+Webcam and weather station extraction use separate samples of historical
+positive cases, with distinct source hosts. The manifest freezes samples,
+inputs, models and time limits before any browser runs. The evaluator saves
+each result and can resume in the same folder.
+
+```bash
+poetry run python -m ground_crew.eval_flow outputs/eval/live-flow \
+  --prepare outputs/eval/shared-holdout
+poetry run python -m ground_crew.eval_flow outputs/eval/live-flow
+poetry run python -m ground_crew.flow_validation outputs/eval/live-flow
+poetry run python -m ground_crew.flow_report outputs/eval/live-flow
+```
+
+The report includes failed runs in the denominator. It measures recovery of
+known hosts after browser validation. Feature matching measures recovery of a
+known URL when both the source and a historical reference are reachable.
+Additional live URLs need review. Use a fresh folder for an independent run.
+
 ## Database model
 
 All tables live in PostgreSQL schema **`glideator_ground_crew`**. Canonical DDL: [`sql/db_schema_glideator_ground_crew.sql`](sql/db_schema_glideator_ground_crew.sql).
