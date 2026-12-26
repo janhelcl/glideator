@@ -86,15 +86,18 @@ def require_results(data):
 
 class Discovery:
     def __init__(self, engines=None):
-        self.engines = tuple(dict.fromkeys(ENGINES if engines is None else engines))
+        selected = tuple(ENGINES if engines is None else engines)
+        self.jina_count = 2 if "jina-pair" in selected else 1
+        self.engines = tuple(dict.fromkeys("jina" if e == "jina-pair" else e for e in selected))
         if not self.engines or set(self.engines) - ENGINES.keys() - {"jina"}:
-            raise ValueError(f"Choose at least one of {', '.join(ENGINES)}, jina")
+            raise ValueError(f"Choose at least one of {', '.join(ENGINES)}, jina, jina-pair")
         self.blocked = {}
 
     async def _search_engine(self, engine, terms, country):
         attempts = []
-        # Match the single-query Jina benchmark and cap use of the shared account.
-        for term in terms[:1] if engine == "jina" else terms:
+        if engine == "jina":
+            terms = terms[: self.jina_count]
+        for term in terms:
             attempt = {"engine": engine, "query": term}
             attempts.append(attempt)
             if engine in self.blocked:

@@ -55,3 +55,20 @@ class JinaSearchTests(unittest.IsolatedAsyncioTestCase):
         search.assert_awaited_once_with("Żar paralotnictwo", "PL")
         self.assertEqual(len(data["hits"]), 1)
         self.assertEqual(data["attempts"][0]["search_tokens"], 10000)
+
+    @patch("ground_crew.jina.search")
+    async def test_pair_uses_two_queries_even_with_both_flags(self, search):
+        search.return_value = ([{"title": "Club parapente", "url": "https://club.fr"}], 10000)
+        data = await Discovery(["jina", "jina-pair"]).discover({"name": "Hill", "country": "FR"})
+        self.assertEqual(
+            [c.args for c in search.await_args_list],
+            [("Hill parapente", "FR"), ("Hill club parapente", "FR")],
+        )
+        self.assertEqual(len(data["hits"]), 1)
+        self.assertEqual(sum(a["search_tokens"] for a in data["attempts"]), 20000)
+
+    @patch("ground_crew.jina.search", side_effect=PermissionError)
+    async def test_no_second_charge_after_block(self, search):
+        data = await Discovery(["jina-pair"]).discover({"name": "Hill", "country": "FR"})
+        search.assert_awaited_once()
+        self.assertIn("Skipped", data["attempts"][1]["error"])

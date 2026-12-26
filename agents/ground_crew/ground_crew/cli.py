@@ -801,7 +801,7 @@ def export_resources(
 @app.command("candidate-run")
 def candidate_run(
     shortlist_model: Optional[str] = typer.Option(None, "--shortlist-model", help="Shortlist provider (default qwen)."),
-    engines: Optional[List[str]] = typer.Option(None, "--engine", help="Repeat to select google, bing, duckduckgo, seznam or jina (uses Jina credits)."),
+    engines: Optional[List[str]] = typer.Option(None, "--engine", help="Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries)."),
     countries: Optional[List[str]] = typer.Option(None, "--country", help="Filter by country code (repeatable)."),
     trace_dir: Optional[Path] = typer.Option(None, "--trace-dir", help="Write search results and ranks separately per site."),
     model: Optional[str] = MODEL_OPTION,

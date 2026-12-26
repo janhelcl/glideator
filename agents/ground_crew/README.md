@@ -93,6 +93,21 @@ poetry run ground-crew candidate-run --country IT --limit 1 --engine jina --engi
 Passing `--engine` replaces the default engine list. The example runs one Jina
 query alongside three Seznam queries. With no flags the defaults remain browser-only.
 
+For broader discovery, `--engine jina-pair` sends the local query followed by
+the local club query. It uses up to twice the shared credits. Using both Jina
+flags still runs at most two queries. Browser defaults are unchanged.
+
+The [query validation](outputs/eval-jina-validation.md) compares query variants
+on the pilot, then checks the frozen choice on separate launches. Replay cached
+results with the commands below. Add `--live` to fetch missing searches. With
+an empty cache tuning uses 100 requests and validation uses 124, including the
+separate Portugal and Slovenia checks.
+
+```bash
+poetry run python -m ground_crew.eval_jina tune
+poetry run python -m ground_crew.eval_jina validate
+```
+
 ## Comparing search and candidate selection
 
 The [international pilot](outputs/eval-international.md) covers two sites from each
