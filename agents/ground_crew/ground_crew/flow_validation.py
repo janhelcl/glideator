@@ -43,10 +43,13 @@ async def validate(folder, jobs=3):
     records = json.loads(path.read_text()) if path.exists() else {}
     urls = [url for url in urls_to_check(folder, manifest) if url not in records]
 
+    unlimited = manifest.get("unlimited", False)
+
     async def check(batch):
         browser = BrowserValidator(
             headless=manifest.get("headless", True),
-            timeout_ms=0 if manifest.get("unlimited") else 30000,
+            timeout_ms=0 if unlimited else 30000,
+            wait_until="commit" if unlimited else "domcontentloaded",
         )
         try:
             for url in batch:

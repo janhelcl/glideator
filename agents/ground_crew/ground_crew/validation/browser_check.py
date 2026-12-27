@@ -6,7 +6,7 @@ import asyncio
 import contextlib
 import gc
 import time
-from typing import Optional
+from typing import Literal, Optional
 
 from playwright.async_api import async_playwright, Browser, BrowserContext, Playwright
 
@@ -16,9 +16,17 @@ from .models import ValidationResult, ValidationStatus
 class BrowserValidator:
     """Manage a single Playwright browser/context reused across validations."""
 
-    def __init__(self, headless: bool = True, timeout_ms: int = 15000, recreate_browser_interval: int = 25):
+    def __init__(
+        self,
+        headless: bool = True,
+        timeout_ms: int = 15000,
+        recreate_browser_interval: int = 25,
+        *,
+        wait_until: Literal["commit", "domcontentloaded"] = "domcontentloaded",
+    ):
         self._headless = headless
         self._timeout_ms = timeout_ms
+        self._wait_until = wait_until
         self._recreate_browser_interval = recreate_browser_interval
         self._validation_count = 0
         self._playwright: Optional[Playwright] = None
@@ -125,7 +133,7 @@ class BrowserValidator:
 
             context = await self._ensure_context()
             page = await context.new_page()
-            response = await page.goto(url, timeout=self._timeout_ms, wait_until="domcontentloaded")
+            response = await page.goto(url, timeout=self._timeout_ms, wait_until=self._wait_until)
 
             http_status = response.status if response else None
             final_url = page.url

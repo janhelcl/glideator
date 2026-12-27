@@ -22,7 +22,8 @@ def report(folder):
     if manifest.get("unlimited"):
         budget_notes = [
             "Each task gets one attempt with no evaluation time or step cutoff.",
-            "Browser and model operations can still time out. URL validation has no navigation deadline.",
+            "Browser and model operations can still time out.",
+            "Independent validation checks the main document response with no navigation deadline.",
         ]
     else:
         budget_notes = [
