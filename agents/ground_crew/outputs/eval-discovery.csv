@@ -1,0 +1,10 @@
+prompt,site_id,launch,wall_s,agent_s,steps,tokens,cached_input,known_hosts,other_hosts,exact_urls,review,candidate_urls
+initial,68,Brauneck,302.5,288.3,16,164706,146109,3,0,3,True,https://www.brauneck-bergbahn.de/de/gleitschirmfliegen.html https://www.adventure-sports.de/gleitschirmfliegen-am-brauneck/ https://www.lenggrieser-gleitschirmflieger.de/gelaendeordnung/
+initial,223,Peña Negra,195.8,148.2,14,157576,127259,2,1,1,False,https://flypiedrahita.com/flypiedrahita/flyingTakeOffs https://www.vecparapente.com/parapente-aacutevila-piedrahita.html https://planetagredos.com/turismo/parapente/parapente.htm
+repeat,68,Brauneck,416.5,402.9,24,323518,295956,3,1,3,True,https://www.brauneck-bergbahn.de/de/gleitschirmfliegen.html https://www.adventure-sports.de/gleitschirmfliegen-am-brauneck/ https://www.lenggrieser-gleitschirmflieger.de/gelaendeordnung/ https://www.paragliding-oberbayern.de/fluggebiete/tandemflug-brauneck
+compact,68,Brauneck,117.1,95.3,21,220307,197724,3,0,2,True,https://www.lenggrieser-gleitschirmflieger.de/ https://www.brauneck-bergbahn.de/de/gleitschirmfliegen.html https://www.adventure-sports.de/gleitschirmfliegen-am-brauneck/
+compact,223,Peña Negra,70.2,52.6,7,64119,48036,2,0,1,True,https://www.parapente.net/blogs/post/5e84cd0c967a74fe8f612c6f https://flypiedrahita.com/flypiedrahita/flyingTakeOffs
+control,223,Peña Negra,91.0,73.6,10,87885,70954,2,1,1,True,https://flypiedrahita.com/flypiedrahita/flyingTakeOffs https://www.parapente.net/blogs/post/5e84cd0c967a74fe8f612c6f https://planetagredos.com/turismo/parapente/parapente.htm
+control,68,Brauneck,342.1,326.2,26,359754,335529,2,1,2,True,https://www.lenggrieser-gleitschirmflieger.de/gelaendeordnung/ https://www.brauneck-bergbahn.de/de/gleitschirmfliegen.html https://www.paragliding-lenggries.de/fluggebiet_brauneck.html
+ready,68,Brauneck,136.1,107.9,9,68742,55104,2,0,1,True,https://www.lenggrieser-gleitschirmflieger.de/ https://www.brauneck-bergbahn.de/de/gleitschirmfliegen.html
+ready,223,Peña Negra,70.0,55.4,7,60898,47923,2,0,1,True,https://flypiedrahita.com/flypiedrahita/flyingTakeOffs https://www.vecparapente.com/parapente-aacutevila-piedrahita.html

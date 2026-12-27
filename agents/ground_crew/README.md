@@ -57,12 +57,18 @@ available. Qwen extraction and candidate commands run headed and process rows se
 export GROUND_CREW_MODEL=qwen ANONYMIZED_TELEMETRY=false
 # Benchmark without the mart, one attempt per launch
 poetry run python -m ground_crew.eval_browser 68 223 --results discovery.jsonl
+# Optional experimental prompts, one attempt per site
+poetry run python -m ground_crew.eval_browser 68 223 --strategy compact --results compact.jsonl
+poetry run python -m ground_crew.eval_browser 68 223 --strategy ready --results ready.jsonl
 # One launch from the mart
 poetry run ground-crew candidate-run --site-id 60 -o outputs/eval/marsbach.jsonl
 ```
 
 The benchmark supplies only the name and country. It reports elapsed time including
-shutdown, step count, usage and host overlap with saved resources. The optional
+shutdown, step count, usage, host overlap and exact URL matches. A new page
+on a known host is listed under `different_pages`. See the [discovery speed
+comparison](outputs/eval-discovery.md) for the differences between the default
+`control` and the experimental prompts. The optional
 JSONL file separates the Browser Use review from the agent's completion flag.
 The review uses the same model and can be wrong. Old hosts can be
 stale and unseen hosts can be useful. Inspect the returned pages before interpreting

@@ -8,6 +8,7 @@ from PIL import Image
 from typer.testing import CliRunner
 
 from ground_crew import cli
+from ground_crew.eval_browser_prompts import STRATEGIES
 from ground_crew.agent_runner import CandidateRetrievalAgent, agents, judges
 
 
@@ -22,6 +23,15 @@ class BrowserSearchTests(unittest.IsolatedAsyncioTestCase):
             replay = await agent.run(search={"hits": [], "attempts": [{"hits": []}]})
             self.assertEqual(replay["structured_output"]["candidate_websites"], [])
             run.assert_awaited_once()
+
+    async def test_search_query_is_one_encoded_parameter(self):
+        with patch.object(agents.BrowserUseBaseAgent, "run", new_callable=AsyncMock):
+            agent = CandidateRetrievalAgent("qwen")
+            agent.browser_prompt = STRATEGIES["ready"]
+            agent.set_task("Peña & Norte (ES)")
+            await agent.run()
+            self.assertIn("https://duckduckgo.com/?q=Pe%C3%B1a+%26+Norte+parapente", agent.task)
+            self.assertEqual(agent.trace["query"], "Peña & Norte parapente")
 
     async def test_integrated_search_skips_shortlisting(self):
         with (

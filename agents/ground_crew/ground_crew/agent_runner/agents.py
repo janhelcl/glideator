@@ -3,6 +3,7 @@ import os
 import re
 from collections import Counter
 from time import monotonic
+from urllib.parse import quote_plus
 
 from browser_use import Agent, Browser
 
@@ -106,6 +107,7 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
 
     output_model_schema = schemas.RetrievalResult
     task_prompt = prompts.retrieval_instructions
+    browser_prompt = prompts.browser_search_instructions
 
     def __init__(self, model=None, *, shortlist_model=None, engines=None):
         self.browser_only = engines is not None and tuple(engines) == ("browser",)
@@ -144,8 +146,9 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
             self.allowed_hosts = None
             query = queries(**self.case)[0]
             self.trace = {"engine": "browser", "query": query}
-            self.task = prompts.browser_search_instructions.substitute(
-                site_details=self.site_details, query=query, current_date=utils.get_current_date()
+            self.task = self.browser_prompt.substitute(
+                site_details=self.site_details, query=query, current_date=utils.get_current_date(),
+                search_url="https://duckduckgo.com/?q=" + quote_plus(query),
             )
             result = await super().run()
             self.trace["steps"] = self.steps
