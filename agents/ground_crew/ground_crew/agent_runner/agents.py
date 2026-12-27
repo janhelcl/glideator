@@ -7,8 +7,9 @@ from time import monotonic
 from browser_use import Agent, Browser
 
 from ..discovery import Discovery, host, require_results
+from ..queries import queries
 from . import prompts, schemas, utils
-from .models import resolve_model
+from .models import DEFAULT_MODEL, resolve_model
 from .shortlist import select
 
 
@@ -45,13 +46,20 @@ class BrowserUseBaseAgent:
 
     def __init__(self, model: str | None = None):
         self.llm, self.use_vision = resolve_model(model)
+        self.headed = (model or os.getenv("GROUND_CREW_MODEL", DEFAULT_MODEL)).strip() == "qwen"
+        self.steps = 0
+        self.judgement = None
 
     async def run(self) -> dict:
         usage = Counter()
         cost = 0.0
+        self.steps = 0
+        self.judgement = None
         duration = 0.0
         for _ in range(self.n_tries):
             history = await self._run_single_try()
+            self.steps += history.steps
+            self.judgement = history.judgement
             usage.update(history.usage)
             duration += history.total_duration_seconds()
             cost = None if cost is None or history.cost_usd is None else cost + history.cost_usd
@@ -79,8 +87,14 @@ class BrowserUseBaseAgent:
         vision_options = {} if self.use_vision else {"use_vision": False}
         agent = Agent(
             task=self.task,
-            browser=Browser("chromium", headless=True, **self.browser_options()),
+            browser=Browser("chromium", headless=not self.headed, **self.browser_options()),
             llm=self.llm,
+            extend_system_message=(
+                "Use only the current browser and built-in browser helpers for this task. "
+                "Do not import os or subprocess, run shell commands, use http_get or network libraries, "
+                "read local files, or launch another browser. If a page is inaccessible, "
+                "continue with the other evidence or report failure."
+            ),
             output_model_schema=self.output_model_schema,
             **vision_options,
         )
@@ -94,11 +108,19 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
     task_prompt = prompts.retrieval_instructions
 
     def __init__(self, model=None, *, shortlist_model=None, engines=None):
+        self.browser_only = engines is not None and tuple(engines) == ("browser",)
+        integrated = engines is None or self.browser_only
+        if self.browser_only and shortlist_model:
+            raise ValueError("In-browser search has no separate shortlist")
         super().__init__(model)
+        self.explicit_shortlist = shortlist_model
         self.shortlist_model = shortlist_model or os.getenv("GROUND_CREW_SHORTLIST_MODEL", "qwen")
-        self.discovery = Discovery(engines)
+        self.discovery = None if integrated else Discovery(engines)
+        self.headed = self.headed or integrated
 
     def browser_options(self):
+        if self.allowed_hosts is None:
+            return {"block_ip_addresses": True}
         domains = [d for h in sorted(self.allowed_hosts) for d in (h, "www." + h)]
         return {"allowed_domains": domains, "block_ip_addresses": True}
 
@@ -114,6 +136,21 @@ class CandidateRetrievalAgent(BrowserUseBaseAgent):
         self.trace = {}
 
     async def run(self, *, search=None):
+        if self.browser_only and search is not None:
+            raise ValueError("In-browser search cannot replay saved results")
+        if self.discovery is None and search is None:
+            if self.explicit_shortlist:
+                raise ValueError("Select a separate engine to use a shortlist")
+            self.allowed_hosts = None
+            query = queries(**self.case)[0]
+            self.trace = {"engine": "browser", "query": query}
+            self.task = prompts.browser_search_instructions.substitute(
+                site_details=self.site_details, query=query, current_date=utils.get_current_date()
+            )
+            result = await super().run()
+            self.trace["steps"] = self.steps
+            self.trace["browser_review"] = self.judgement.model_dump() if self.judgement else None
+            return result
         started = monotonic()
         self.trace = dict(search) if search is not None else await self.discovery.discover(self.case)
         hits = require_results(self.trace)

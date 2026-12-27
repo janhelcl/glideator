@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from .agent_runner import CandidateRetrievalAgent, WebcamExtractorAgent, MeteostationExtractorAgent
+from .agent_runner.judges import MeteostationJudge, WebcamJudge
 from .db import get_engine
 from .discovery import Discovery, require_results
 from .extraction_io import (
@@ -35,6 +36,17 @@ from .validation.io import (
 
 app = typer.Typer(help="Ground Crew - Manage extraction run data")
 console = Console()
+
+
+@app.command("judge")
+def judge(feature: str, url: str):
+    """Check only the supplied page for a live webcam or meteostation."""
+    judges = {"meteostation": MeteostationJudge, "webcam": WebcamJudge}
+    if feature not in judges:
+        raise typer.BadParameter("Choose webcam or meteostation")
+    verdict = asyncio.run(judges[feature]().run(url))
+    typer.echo("yes" if verdict else "no")
+
 
 CANDIDATE_EVIDENCE_FIELDS = [
     ("takeoff_landing_areas", "Evidence: takeoff/landing areas"),
@@ -686,6 +698,10 @@ def webcam_run(
     only_unextracted: bool = typer.Option(
         True, help="Skip candidates that already have a webcam extraction.",
     ),
+    include_unflagged: bool = typer.Option(
+        False, "--include-unflagged",
+        help="Also inspect candidates without discovery evidence, after flagged candidates.",
+    ),
     include_unvalidated: bool = typer.Option(
         False, "--include-unvalidated",
         help="Include candidates not yet validated as ok/redirected.",
@@ -705,6 +721,7 @@ def webcam_run(
         limit=limit,
         only_unextracted=only_unextracted,
         only_validated_ok=not include_unvalidated,
+        include_unflagged=include_unflagged,
     )
 
     if not candidates:
@@ -733,6 +750,10 @@ def meteostation_run(
     only_unextracted: bool = typer.Option(
         True, help="Skip candidates that already have a meteostation extraction.",
     ),
+    include_unflagged: bool = typer.Option(
+        False, "--include-unflagged",
+        help="Also inspect candidates without discovery evidence, after flagged candidates.",
+    ),
     include_unvalidated: bool = typer.Option(
         False, "--include-unvalidated",
         help="Include candidates not yet validated as ok/redirected.",
@@ -752,6 +773,7 @@ def meteostation_run(
         limit=limit,
         only_unextracted=only_unextracted,
         only_validated_ok=not include_unvalidated,
+        include_unflagged=include_unflagged,
     )
 
     if not candidates:
@@ -887,7 +909,7 @@ def candidate_run(
     engines: Optional[List[str]] = typer.Option(
         None,
         "--engine",
-        help="Defaults to jina-pair. Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries).",
+        help="Defaults to browser (integrated search with Qwen). Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries).",
     ),
     countries: Optional[List[str]] = typer.Option(
         None, "--country", help="Filter by country code (repeatable)."
@@ -917,6 +939,11 @@ def candidate_run(
     ),
 ):
     """Run the CandidateRetrievalAgent via the CLI."""
+    if from_search is None and not engines:
+        engines = ["browser"]
+    if engines and "browser" in engines:
+        if len(engines) != 1 or shortlist_model:
+            raise typer.BadParameter("Use --engine browser alone without a shortlist model.")
     if from_search is not None:
         if engines or from_search.resolve() == output.resolve():
             raise typer.BadParameter("Use a separate output and omit --engine for replay.")

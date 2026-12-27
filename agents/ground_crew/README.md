@@ -7,8 +7,10 @@ Utilities for ingesting and managing candidate retrieval and validation runs.
 Run `poetry install` in `agents/ground_crew`. Use a local installation of Chrome or Chromium.
 Run `poetry run playwright install chromium` for the separate validation commands.
 
-All three agent commands accept `--model`. An explicit choice overrides `GROUND_CREW_MODEL`
-in the environment or local `.env`. The default is `google:gemini-3.8-flash`.
+Live `candidate-run` now defaults to integrated browser search with local Qwen.
+The investigator and both extractors use `--model`, then `GROUND_CREW_MODEL`
+in the environment or local `.env`, then `qwen`. The two link judges use
+local multimodal Qwen independently of cloud model settings.
 In Python, pass the same selection to the constructor, e.g. `WebcamExtractorAgent(model="qwen")`.
 
 | Selection | Configuration |
@@ -28,8 +30,8 @@ poetry run ground-crew meteostation-run --limit 1 --model google:gemini-3.8-flas
 The local service must already be running. `GROUND_CREW_QWEN_BASE_URL` defaults to
 `http://127.0.0.1:11435/v1` and `GROUND_CREW_QWEN_MODEL` to `qwen4-35b-a3b-local`.
 Set `GROUND_CREW_QWEN_API_KEY` only if the server requires authentication.
-Qwen can use browser screenshots by default. For a text-only server, set
-`GROUND_CREW_QWEN_VISION=false` to use page text, DOM elements and timestamps instead.
+Both single-page judges require vision. Leave `GROUND_CREW_QWEN_VISION=true`
+(the default). Only the discovery and extraction agents can run with it disabled.
 
 Browser Use runs model-generated Python. Use an isolated environment with limited credentials
 when visiting untrusted sites. A fresh headless browser profile does not isolate Python.
@@ -41,9 +43,94 @@ while successful negative results still record `found=false`. The JSONL loader s
 
 Run offline tests with `poetry run python -m unittest discover -s tests`.
 
+## Qwen discovery inside Browser Use
+
+See the [visual checks and discovery results](outputs/eval-vision.md) and
+[initial pilot](outputs/eval-browser-judges.md) for measurements and failure cases.
+Run the following from `agents/ground_crew` with the local Qwen service and a display.
+The browser mode combines search and investigation in one headed Chromium session.
+Qwen starts with a localized DuckDuckGo query and can switch to Seznam. This skips
+Jina and the separate shortlist. The existing candidate schema and replay path stay
+available. Qwen extraction and candidate commands run headed and process rows serially.
+
+```bash
+export GROUND_CREW_MODEL=qwen ANONYMIZED_TELEMETRY=false
+# Benchmark without the mart, one attempt per launch
+poetry run python -m ground_crew.eval_browser 68 223 --results discovery.jsonl
+# One launch from the mart
+poetry run ground-crew candidate-run --site-id 60 -o outputs/eval/marsbach.jsonl
+```
+
+The benchmark supplies only the name and country. It reports elapsed time including
+shutdown, step count, usage and host overlap with saved resources. The optional
+JSONL file separates the Browser Use review from the agent's completion flag.
+The review uses the same model and can be wrong. Old hosts can be
+stale and unseen hosts can be useful. Inspect the returned pages before interpreting
+differences as mistakes. Browser Use runs generated Python with access to the local
+environment. Run discovery in an isolated account without unrelated credentials.
+
+### Single-page judges
+
+```bash
+poetry run ground-crew judge webcam https://www.rana-paragliding.cz/kamery/
+poetry run ground-crew judge meteostation https://www.rana-paragliding.cz/sonda/
+poetry run python -m ground_crew.audit_links outputs/site_resources.json --sites 1 3
+```
+
+Each judge prints `yes` or `no`. A browser or inference error exits unsuccessfully.
+One Playwright navigation permits HTTP redirects and embedded content. A tool-free
+Qwen call receives the capture time, visible text including frames and a
+preview of the 1200×1800 screenshot. Station previews use 480×720 pixels
+and camera previews use 640×960. For small camera images, the webcam judge
+can also see one crop of that same screenshot. For pages without text we
+trim uniform margins and preserve up to 800×720 pixels. If Qwen reads an
+absolute frame timestamp, Python checks it against the capture clock.
+Timestamps without an offset use the browser's Berlin offset. The judge cannot
+click, search or navigate. The pilot requires evidence of a
+measurement or image within two hours. An unverifiable resource gets `no`. Consent
+overlays, content below the viewport, slow embeds and missing timestamps can cause
+false negatives. No site identity or distance is checked.
+
+The audit checks each distinct URL once and shares the capture across both judges.
+It emits JSON for each site and feature. A single positive gives `covered`. With
+no positive, a failed check gives `retry`, all negatives give `review_stale`, and
+no URLs gives `discover_missing`. This pilot neither launches discovery automatically
+nor writes to the database.
+
+### Benchmark the judges
+
+```bash
+poetry run python -m ground_crew.eval_judges outputs/eval/check1 --capture \
+  https://www.rana-paragliding.cz/kamery/ https://www.rana-paragliding.cz/sonda/
+# Inspect the numbered screenshots and text snapshots, then label before scoring.
+poetry run python -m ground_crew.eval_judges outputs/eval/check1
+# Save individual decisions from one judge
+poetry run python -m ground_crew.eval_judges outputs/eval/check1 --feature meteostation \
+  --results outputs/eval/check1/station.json
+```
+
+Use a new folder for each capture. In `labels.json` set each feature independently
+to true, false or null (uncertain). Keep labels tied to those captures. Replay
+uses their original clocks. Score both features on the same pages to test confusion
+between weather and webcams. Capture failures and unknown labels are unscored.
+Inference errors count against accuracy and positive recall. Mean decision time
+excludes capture time, recorded separately in the labels file.
+
+For a freshness test, add `--clock-test 0 2` to a single-feature scoring
+command, substituting keys of labeled positives with absolute timestamps.
+Each page is scored at capture and again with the reference clock advanced by
+24 hours. Only a yes followed by a no passes. Exclude relative ages, time-only
+overlays and playing video because the frozen evidence can remain ambiguous.
+
+Run the browser navigation test with
+`GROUND_CREW_BROWSER_TEST=1 poetry run python -m unittest discover -s tests`.
+
 ## Search once and compare models
 
-Paired Jina search is the default for new evaluations and live candidate runs.
+Paired Jina search remains the default for `candidate-search` and the separate
+search benchmark. Choose `candidate-run --engine jina-pair` for the previous
+two-stage live workflow. Use `--shortlist-model` with an explicit separate
+engine or saved search.
 It sends the launch name with the local paragliding term and then the local club
 term, with a country hint on both. Each request used 10,000 Jina tokens in the
 [holdout evaluation](outputs/eval-jina-validation.md). The key comes from
@@ -275,7 +362,11 @@ poetry run ground-crew meteostation-run \
 - `--include-unvalidated` also processes candidates that haven't been browser-validated as ok/redirected yet.
 - `--output` writes JSONL rows with the extraction results.
 
-Both commands only target candidates whose evidence flags (`webcams` or `meteostation`) are `true`, and by default only those with a passing validation status.
+Both commands normally require a positive discovery flag and passing validation.
+For a site missing resources, `--include-unflagged` checks flagged candidates
+first and then others that pass the same filters. An earlier negative extraction
+still counts as extracted. Use `--no-only-unextracted` for a deliberate recheck.
+Both commands record extraction results in the database even with `--output`.
 
 ## Validation Filters & Options
 

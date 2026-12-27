@@ -5,7 +5,7 @@ import os
 from browser_use import ChatBrowserUse, ChatGoogle, ChatOpenAI
 from dotenv import load_dotenv
 
-DEFAULT_MODEL = "google:gemini-3.8-flash"
+DEFAULT_MODEL = "qwen"
 
 
 def resolve_model(model: str | None = None):

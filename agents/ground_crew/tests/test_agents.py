@@ -26,6 +26,10 @@ def history(output=None, status="completed", success=None, cost=0.1):
 @patch.dict(os.environ, {"PYTHON_DOTENV_DISABLED": "1"}, clear=True)
 class ModelTests(unittest.TestCase):
     def test_selection(self):
+        self.assertEqual(resolve_model()[0].model, "qwen4-35b-a3b-local")
+        self.assertTrue(WebcamExtractorAgent().headed)
+        self.assertTrue(MeteostationExtractorAgent().headed)
+        os.environ["GROUND_CREW_MODEL"] = "google:gemini-3.8-flash"
         self.assertEqual(resolve_model()[0].model, "gemini-3.8-flash")
         os.environ["GROUND_CREW_MODEL"] = "qwen"
         os.environ["OPENAI_API_KEY"] = "unrelated"
@@ -71,6 +75,7 @@ class CliTests(unittest.TestCase):
             result = runner.invoke(cli.app, ["candidate-run", "--model", "qwen"])
             self.assertEqual(result.exit_code, 0, result.output)
             self.assertEqual(run.await_args.kwargs["model"], "qwen")
+            self.assertEqual(run.await_args.kwargs["engines"], ["browser"])
 
         with patch.object(cli, "fetch_candidates_for_feature_extraction", return_value=[{}]), \
                 patch.object(cli, "_run_feature_extraction") as run:
@@ -113,7 +118,7 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             agent.return_value.run = AsyncMock(side_effect=[history(status="timeout"), history(output, cost=None)])
             path = Path(tmp) / "sites.jsonl"
             row = SimpleNamespace(site_id=1, name="site", country="CZ")
-            await cli._run_candidate_retrieval_for_sites(path, [row], None, model="qwen")
+            await cli._run_candidate_retrieval_for_sites(path, [row], None, model="qwen", engines=["jina-pair"])
             self.assertNotIn("use_vision", agent.call_args.kwargs)
             self.assertEqual(agent.call_args.kwargs["browser"].kind, "chromium")
             record = json.loads(path.read_text())

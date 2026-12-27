@@ -16,6 +16,7 @@ tldextract = "*"
 httpx = "*"
 playwright = "*"  # remember: `playwright install chromium`
 browser-use = "1.0.12"
+pillow = "*"
 pydantic = ">=2.7"
 psycopg2-binary = "^2.9.11"
 jupyterlab = "^4.5.0"
