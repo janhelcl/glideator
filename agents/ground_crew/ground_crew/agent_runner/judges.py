@@ -17,17 +17,33 @@ from .models import resolve_model
 
 # Keep just the geometry, never fetch a linked URL. A small embedded camera's
 # timestamp may disappear when the entire page is scaled down for inference.
-CAMERA_BOX = """() => {
-    const boxes = [];
+CAMERA_BOX = """async () => {
+    const candidates = [];
     for (const img of document.images) {
         const description = [img.alt, img.title, img.currentSrc].join(" ");
         if (!/webcam|camera|kamera|[/]cam[/]/i.test(description)) continue;
         const {left, top, right, bottom, width, height} = img.getBoundingClientRect();
+        if (width >= 200 && height >= 110 && right > 0 && bottom > 0 &&
+            left < innerWidth && top < innerHeight) candidates.push(img);
+    }
+    // A progressive image may show a timestamp before the scene is loaded.
+    // Share one wait budget across all visible cameras, including larger ones.
+    const deadline = performance.now() + 5000;
+    while (candidates.some(img => !img.complete) && performance.now() < deadline)
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+    let best = null, area = 0;
+    for (const img of candidates) {
+        if (!img.complete || !img.naturalWidth) continue;
+        const {left, top, right, bottom, width, height} = img.getBoundingClientRect();
         if (width < 200 || height < 110 || width > 650 || height > 500 ||
             left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) continue;
-        boxes.push({area: width * height, box: [left, top, right, bottom].map(Math.round)});
+        if (width * height > area) {
+            area = width * height;
+            best = [left, top, right, bottom].map(Math.round);
+        }
     }
-    return boxes.sort((a, b) => b.area - a.area)[0]?.box ?? null;
+    return best;
 }"""
 
 

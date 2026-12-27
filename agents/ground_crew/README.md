@@ -78,8 +78,10 @@ poetry run python -m ground_crew.audit_links outputs/site_resources.json --sites
 ```
 
 Each judge prints `yes` or `no`. A browser or inference error exits unsuccessfully.
-One Playwright navigation permits HTTP redirects and embedded content. A tool-free
-Qwen call receives the capture time, visible text including frames and a
+One Playwright navigation permits HTTP redirects and embedded content.
+Visible camera images still loading after the initial three seconds share up
+to five additional seconds before capture.
+A tool-free Qwen call receives the capture time, visible text including frames and a
 preview of the 1200×1800 screenshot. Station previews use 480×720 pixels
 and camera previews use 640×960. For small camera images, the webcam judge
 can also see one crop of that same screenshot. For pages without text we

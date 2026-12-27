@@ -150,17 +150,24 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
             seen.append(path)
             body = {
                 b"/": b"""<iframe src="/station"></iframe><a href="/other">Webcam</a>
-                <img alt="webcam" width="360" height="200" style="position:absolute;left:10px;top:10px">
-                <script>setTimeout(() => location.href = '/other', 600)</script>""",
+                <img alt="webcam" src="/cam.svg" width="360" height="200" style="position:absolute;left:10px;top:10px">
+                <script>window.onload = () => location.href = '/other'</script>""",
                 b"/station": b"Wind 12 km/h",
             }.get(path, b"")
-            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n" + body)
+            media = b"text/html"
+            if path == b"/cam.svg":
+                await asyncio.sleep(3.6)  # still pending after the initial render delay
+                media = b"image/svg+xml"
+                body = b'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><rect width="360" height="200"/></svg>'
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: " + media + b"\r\nConnection: close\r\n\r\n" + body)
             await writer.drain()
             writer.close()
 
         async with await asyncio.start_server(serve, "127.0.0.1", 0) as server:
             port = server.sockets[0].getsockname()[1]
-            snapshot, _ = await judges.capture(f"http://127.0.0.1:{port}/", headed=False)
+            snapshot, jpeg = await judges.capture(f"http://127.0.0.1:{port}/", headed=False)
+        with Image.open(BytesIO(jpeg)) as image:
+            self.assertLess(max(image.getpixel((180, 110))), 10)
         self.assertNotIn(b"/other", seen)
         self.assertIn("Wind 12 km/h", snapshot["text"])
         self.assertEqual(snapshot["camera_box"], [10, 10, 370, 210])

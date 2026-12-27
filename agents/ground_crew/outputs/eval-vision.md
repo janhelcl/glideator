@@ -140,3 +140,44 @@ suspect links on a second visit before acting on them. The next benchmark
 should reserve unseen sites and include partial loads, frozen frames with
 updating site clocks, and live night views. Measure how often a second
 capture resolves a disagreement before enabling automatic rediscovery.
+
+## Unseen domains and repeat captures
+
+I selected four saved webcam links and four saved weather links from
+domains absent from the previous two evaluation CSVs. I labeled each
+capture before scoring, using the same two-hour rule. The judge prompts
+and Qwen configuration stayed fixed. Javorový failed to load. Median
+capture time for the seven usable pages was 6.1 seconds.
+
+| Judge | Correct | Positives | Negatives | Median inference |
+|---|---:|---:|---:|---:|
+| Webcam | 7/7 | 2 | 5 | 5.6 s |
+| Station | 6/6 | 0 | 6 | 4.2 s |
+
+The webcam positives were a dated panorama at Kühboden and the Polish
+SPBW page with current and five-minute-old frames alongside an offline
+stream. I left the panorama's station label blank because the source
+of its weather readings was unclear. Campo Tures claimed an update two
+seconds ago while displaying a November measurement date in December.
+Qwen rejected it, the offline OpenWindMap and Weather Underground
+stations, and the forecast map. This set provides no station recall
+estimate. Of two additional station URLs, Černá hora failed to load and
+Qwen accepted AWEKAS with readings four minutes old.
+
+I also repeated three camera visits. These are separate from the scores
+above. The second pass allowed up to five extra seconds for visible
+camera images to finish loading. A local Chromium test verifies that
+a delayed image actually appears in the screenshot. The live visits
+cannot isolate this change from normal network variation.
+
+* Both new Planfait visits showed a complete, dated night image and
+  received yes. The earlier partial capture remains a known false positive.
+* Park Snow went from empty players to paused thumbnails. Neither visit
+  showed a frame time or playback, and both received no.
+* Javorový failed twice and remains unscored.
+
+No repeat changed a verdict. The [capture and decision log](eval-holdout.csv)
+includes failures and leaves unscored fields blank. Planfait is row 8 of
+the first batch and is excluded from the unseen-domain table. Failed
+capture durations were unavailable in this run. The harness now preserves
+those timings and saves progress after each URL.

@@ -23,13 +23,16 @@ async def collect(folder, urls):
         try:
             page, image = await capture(url)
         except Exception as exc:
-            print(url, type(exc).__name__)
-            labels[key] = {"url": url, "error": type(exc).__name__}
-            continue
-        (folder / f"{key}.json").write_text(json.dumps(page, ensure_ascii=False))
-        (folder / f"{key}.jpg").write_bytes(image)
-        labels[key] = {"url": url, "seconds": monotonic() - start, **dict.fromkeys(JUDGES)}
-    (folder / "labels.json").write_text(json.dumps(labels, indent=2))
+            print(url, type(exc).__name__, str(exc).split("\n", 1)[0])
+            labels[key] = {"url": url, "error": type(exc).__name__, "seconds": monotonic() - start}
+        else:
+            labels[key] = {"url": url, "seconds": monotonic() - start, **dict.fromkeys(JUDGES)}
+            (folder / f"{key}.json").write_text(json.dumps(page, ensure_ascii=False))
+            (folder / f"{key}.jpg").write_bytes(image)
+        # Keep completed captures usable if a later site stalls or the run is stopped.
+        temp = folder / "labels.tmp"
+        temp.write_text(json.dumps(labels, indent=2))
+        temp.replace(folder / "labels.json")
 
 
 def read_capture(folder, key, label):
