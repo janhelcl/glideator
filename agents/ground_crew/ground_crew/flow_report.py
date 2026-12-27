@@ -19,19 +19,27 @@ def report(folder):
     def live(url):
         return statuses.get(url) in ACCEPTED
 
+    if manifest.get("unlimited"):
+        budget_notes = [
+            "Each task gets one attempt with no evaluation time or step cutoff.",
+            "Browser and model operations can still time out. URL validation has no navigation deadline.",
+        ]
+    else:
+        budget_notes = [
+            f"Each task gets one attempt and {manifest['max_steps']} Browser Use steps.",
+            f"The browser budgets are {manifest['timeouts']['investigation']} seconds for investigation",
+            f"and {manifest['timeouts']['webcam']} seconds for each feature.",
+            "Independent URL validation allows 30 seconds.",
+        ]
     groups = {model: {} for model in models}
     lines = [
         "# Ground Crew live browser evaluation",
         "",
         "Both models use the same live URLs and frozen historical inputs. Investigation starts",
-        "from the same saved Luna shortlist, with launch name and country as context. No new",
-        (
-            "search requests are made. Each task gets one attempt and "
-            f"{manifest['max_steps']} Browser Use steps."
-        ),
-        f"The browser budgets are {manifest['timeouts']['investigation']} seconds for investigation",
-        f"and {manifest['timeouts']['webcam']} seconds for each feature. Wall time includes",
-        "preparation, browser startup and judging. Independent URL validation allows 30 seconds.",
+        "from the same saved Luna shortlist, with launch name and country as context.",
+        "The evaluation reuses saved searches.",
+        *budget_notes,
+        "Wall time includes preparation, browser startup and judging.",
         "Feature tests start from historical candidate",
         "pages, independently of the investigation outputs.",
         "",

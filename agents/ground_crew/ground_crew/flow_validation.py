@@ -44,7 +44,10 @@ async def validate(folder, jobs=3):
     urls = [url for url in urls_to_check(folder, manifest) if url not in records]
 
     async def check(batch):
-        browser = BrowserValidator(headless=manifest.get("headless", True), timeout_ms=30000)
+        browser = BrowserValidator(
+            headless=manifest.get("headless", True),
+            timeout_ms=0 if manifest.get("unlimited") else 30000,
+        )
         try:
             for url in batch:
                 result = await browser.validate_url(url)

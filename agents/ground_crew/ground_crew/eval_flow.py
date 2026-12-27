@@ -108,11 +108,18 @@ async def execute(task, model, manifest):
     runner = agent_type(model)
     runner.n_tries = 1
 
-    class BoundedAgent(agents.Agent):
+    unlimited = manifest.get("unlimited", False)
+
+    class EvaluationAgent(agents.Agent):
         async def run(self):
-            history = await super().run(
-                max_steps=manifest["max_steps"], timeout=manifest["timeouts"][stage]
-            )
+            if unlimited:
+                # Browser Use 1.0 requires positive numeric limits. Infinity would
+                # produce NaN in its delivery calculation, so use unreachable caps.
+                history = await super().run(max_steps=sys.maxsize - 1, timeout=1_000_000_000)
+            else:
+                history = await super().run(
+                    max_steps=manifest["max_steps"], timeout=manifest["timeouts"][stage]
+                )
             print(f"Browser result {history.status}, success={history.is_successful()}", flush=True)
             return history
 
@@ -122,7 +129,7 @@ async def execute(task, model, manifest):
         kwargs["headless"] = manifest.get("headless", True)
         return browser_factory(*args, **kwargs)
 
-    with patch.object(agents, "Agent", BoundedAgent), patch.object(agents, "Browser", browser):
+    with patch.object(agents, "Agent", EvaluationAgent), patch.object(agents, "Browser", browser):
         if stage == "investigation":
             runner.set_task(f"{task['name']} ({task['country']})")
             with (
@@ -169,24 +176,28 @@ async def run(folder, manifest, jobs):
                     stderr=asyncio.subprocess.STDOUT,
                     start_new_session=True,
                 )
-                timeout = manifest["timeouts"][task["stage"]] + 45
                 started = monotonic()
-                try:
-                    await asyncio.wait_for(process.wait(), timeout=timeout)
-                except TimeoutError:
-                    import os
-                    import signal
-
-                    os.killpg(process.pid, signal.SIGTERM)
+                timed_out = False
+                if manifest.get("unlimited", False):
                     await process.wait()
+                else:
+                    try:
+                        await asyncio.wait_for(
+                            process.wait(), timeout=manifest["timeouts"][task["stage"]] + 45
+                        )
+                    except TimeoutError:
+                        import os
+                        import signal
+
+                        timed_out = True
+                        os.killpg(process.pid, signal.SIGTERM)
+                        await process.wait()
                 if not path.exists():
                     save(
                         path,
                         {
                             "is_successful": False,
-                            "error": "worker_timeout"
-                            if monotonic() - started >= timeout
-                            else "worker_exit",
+                            "error": "worker_timeout" if timed_out else "worker_exit",
                             "seconds": monotonic() - started,
                         },
                     )

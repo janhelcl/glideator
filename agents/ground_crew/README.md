@@ -168,7 +168,9 @@ known URL when both the source and a historical reference are reachable.
 Additional live URLs need review. Use a fresh folder for an independent run.
 For a headed replay, copy only the manifest into a fresh output folder, set
 `"headless": false` in the copy, and run the evaluation and validation with an
-available graphical display.
+available graphical display. Set `"unlimited": true` to remove the eval's
+wall-clock and step cutoffs and the validation navigation deadline. Browser
+helpers and model providers still enforce timeouts on individual operations.
 
 ## Database model
 
