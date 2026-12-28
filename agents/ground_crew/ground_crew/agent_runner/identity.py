@@ -75,7 +75,7 @@ the evidence is missing, generic or ambiguous. Do not assess freshness.""",
 class ResourceLocationJudge:
     """Check the location of a live resource using the same immutable capture."""
 
-    def __init__(self):
+    def __init__(self, *, strict=False):
         model, vision = resolve_model("qwen")
         if not vision:
             raise ValueError("Resource location checks require vision")
@@ -91,7 +91,16 @@ if it clearly labels the resource. Menus, links, lists of other sites, club name
 nearby villages, other resources and regional coverage are insufficient. When
 several panels appear, require a current panel of the requested type at the target
 itself. A stale target panel beside another site's live one does not count.
-Return other for a clearly different location and unknown for ambiguous evidence.""",
+Return other for a clearly different location and unknown for ambiguous evidence."""
+            + ("""
+First identify the specific camera or instrument showing fresh data. Check its
+own label and view against the target. A directory for a place may only show
+nearby resources. If the frame's label is a different place, or a distance
+from the target is given, require explicit evidence it covers the launch itself.
+Reject unrelated subjects such as traffic or highway monitoring even when a
+road or structure shares the name. A heading naming the target cannot override
+a conflicting frame, caption, distance or station label. If uncertain use unknown."""
+               if strict else ""),
         )
 
     async def decide(self, snapshot, screenshot, *, feature, name, country, aliases=()):

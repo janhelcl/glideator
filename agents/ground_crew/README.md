@@ -174,6 +174,27 @@ poetry run python -m ground_crew.eval_resource_locations
 poetry run python -m ground_crew.eval_recovery_report
 ```
 
+### Search for missing resources directly
+
+The [direct search experiment](outputs/eval-direct.md) uses saved coverage
+decisions to select gaps. A headed Browser Use agent searches for each missing
+resource type in the browser. Separate vision checks inspect up to three
+destinations. Keep the runner isolated from secrets and production systems.
+Browser domain restrictions alone do not sandbox generated Python.
+
+```bash
+poetry run python -m ground_crew.eval_direct
+poetry run python -m ground_crew.eval_direct_replay
+poetry run python -m ground_crew.eval_direct_full
+poetry run python -m ground_crew.eval_direct_report
+```
+
+The first command resumes from `outputs/eval/direct`. The two replays use
+the original captures for the stricter location prompt and larger webcam
+preview respectively. The report joins the historical export and manual
+labels from `outputs/direct-review.csv`. Review new captures independently
+before scoring another run. A URL may serve different content over time.
+
 ### Benchmark the judges
 
 ```bash

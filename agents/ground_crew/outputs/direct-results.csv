@@ -1,0 +1,129 @@
+site_id,name,feature,search_ok,query,search_s,rank,url,saved,live,location,strict,strict_s,check_s,full,full_s,usable,evidence
+25,Donovaly,webcam,True,Donovaly webkamera,29.26,1,https://www.parksnow.sk/sk/webcams/,False,False,,,,9.38,False,0.0,,
+25,Donovaly,webcam,True,Donovaly webkamera,,2,https://www.feratel.com/sk/webove-kamery/slovensko/banska-bystrica/donovaly-zahradiste-1016,False,False,,,,16.3,False,28.11,,
+25,Donovaly,webcam,True,Donovaly webkamera,,3,https://www.bergfex.cz/park-snow-donovaly/webcams/,False,False,,,,39.15,False,28.51,,
+25,Donovaly,meteostation,True,Donovaly meteostanica vietor,34.42,1,https://startovacky.antik.sk/station/donovaly,False,TimeoutError,,,,30.79,,,,
+25,Donovaly,meteostation,True,Donovaly meteostanica vietor,,2,https://www.opocasi.sk/stanice/donovaly/,False,True,match,match,15.34,25.26,,,yes,Donovaly SHMÚ measurements at 18:10 with wind history.
+25,Donovaly,meteostation,True,Donovaly meteostanica vietor,,3,https://emeteo.sk/shmu/@donovaly,False,True,match,match,11.97,20.65,,,yes,Donovaly SHMÚ station panel updated five minutes before capture.
+76,Skrzyczne,webcam,True,Skrzyczne kamera na żywo,57.89,1,https://szczyrk.net.pl/kamera-skrzyczne/,False,False,,,,12.89,False,31.1,,
+76,Skrzyczne,webcam,True,Skrzyczne kamera na żywo,,2,https://cos-szczyrk.webcamera.pl/,False,False,,,,27.14,False,35.12,,
+76,Skrzyczne,webcam,True,Skrzyczne kamera na żywo,,3,https://www.szczyrkowski.pl/resort/kamery,False,False,,,,23.8,False,30.65,,
+40,Gerlitzen,meteostation,True,Gerlitzen Wetterstation Wind aktuell,60.82,1,https://www.kso.ac.at/index.php,False,True,match,match,12.18,23.94,,,yes,Kanzelhöhe observatory temperature and wind three minutes before capture in UTC.
+40,Gerlitzen,meteostation,True,Gerlitzen Wetterstation Wind aktuell,,2,https://tauernwetter.at/messwerte-oesterreich/wetterstation-kanzelhoehe,False,True,match,match,12.67,21.2,,,yes,Kanzelhöhe measurement in the 18:20 station table below a dedicated heading.
+40,Gerlitzen,meteostation,True,Gerlitzen Wetterstation Wind aktuell,,3,https://www.iwind.at/webcams/4641,False,False,,,,26.49,,,,
+85,Amisbühl,webcam,True,Amisbühl webcam,40.74,1,https://www.windfinder.com/webcams/amisbuehl,False,True,match,match,30.62,38.74,,,no,Nearby camera directory. Closest view is Lake Thun 600 m away without a launch label.
+85,Amisbühl,webcam,True,Amisbühl webcam,,2,https://www.ultralight.ch/meteodata.php?stationID=5200&lang=en,False,False,,,,7.49,False,0.0,,
+85,Amisbühl,webcam,True,Amisbühl webcam,,3,https://deltaclub-interlaken.ch/webcams/,False,False,,,,13.48,False,27.12,,
+85,Amisbühl,meteostation,True,Amisbühl Wetterstation station météo vent,41.55,1,https://m.windline.ch/meteodata.php?stationID=6200,False,False,,,,13.53,,,,
+85,Amisbühl,meteostation,True,Amisbühl Wetterstation station météo vent,,2,https://holfuy.com/en/weather/1808,False,True,match,match,10.59,24.06,,,yes,Amisbühl takeoff wind readings updated 41 seconds ago.
+85,Amisbühl,meteostation,True,Amisbühl Wetterstation station météo vent,,3,https://www.wunderground.com/dashboard/pws/IBEATE2,False,True,match,match,10.83,32.03,,,yes,Amisbühl personal station panel with readings updated five seconds ago.
+135,Meduno,webcam,True,Meduno webcam,40.61,1,https://www.windfinder.com/webcams/meduno_monte_valinis,False,True,match,other,11.04,30.98,,,no,Only Piazza Italia camera 10.1 km away.
+135,Meduno,webcam,True,Meduno webcam,,2,https://www.centrometeo.com/webcam/webcam_meduno,False,False,,,,15.39,False,27.37,,
+135,Meduno,webcam,True,Meduno webcam,,3,https://www.meteoplanet.it/webcam/meduno,False,RuntimeError,,,,2.0,,,,
+183,Lijak,webcam,True,Lijak spletna kamera,32.63,1,https://parklijak.com/sl/spletna-kamera/,False,False,,,,13.62,False,26.26,,
+183,Lijak,webcam,True,Lijak spletna kamera,,2,https://www.hribi.net/spletna_kamera/lijak/344,False,True,match,match,15.46,22.54,,,no,Live highway image labeled viadukt Lijak without a launch view.
+183,Lijak,webcam,True,Lijak spletna kamera,,3,https://svethribov.si/spletne-kamere/lijak,False,True,match,other,14.4,22.34,,,no,Same highway viaduct image as the other directory.
+183,Lijak,meteostation,True,Lijak vremenska postaja veter,95.64,1,https://www.jelkin-hram.com/vzletisca/lijak/,False,False,,,,15.19,,,,
+183,Lijak,meteostation,True,Lijak vremenska postaja veter,,2,https://www.ozeljan.net/padalstvo/,False,False,,,,25.59,,,,
+183,Lijak,meteostation,True,Lijak vremenska postaja veter,,3,https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.html,False,True,other,other,19.39,32.8,,,no,National station readings without a Lijak label.
+207,Gréolières,webcam,True,Gréolières webcam,42.74,1,https://skiradar.fr/stations/greolieres-1400/webcams,False,False,,,,10.47,False,24.21,,
+207,Gréolières,webcam,True,Gréolières webcam,,2,https://www.bergfex.fr/greolieres-les-neiges/webcams/c21719/,False,False,,,,12.27,False,26.84,,
+207,Gréolières,webcam,True,Gréolières webcam,,3,https://www.skiinfo.fr/alpes-du-sud/greolieres-audibergue/webcams,False,True,match,match,2.86,39.88,,,unknown,Gréolières ski camera rounds the age to two hours. Exact freshness uncertain.
+207,Gréolières,meteostation,True,Gréolières balise météo vent parapente,41.68,1,http://www.balisemeteo.com/balise.php?idBalise=155,False,True,match,match,10.23,28.11,,,yes,Gréolières FFVL wind reading six minutes before capture.
+207,Gréolières,meteostation,True,Gréolières balise météo vent parapente,,2,https://voyageursduciel.com/infos-pratiques/,False,RuntimeError,,,,1.16,,,,
+207,Gréolières,meteostation,True,Gréolières balise météo vent parapente,,3,http://www.balisemeteo.com/region.php?idRegion=18,False,False,,,,10.15,,,,
+225,Castejón de Sos,webcam,True,Castejón de Sos webcam,40.32,1,https://es.worldcam.eu/webcams/europe/spain/28003-castejon-de-sos,False,False,,,,14.24,False,28.85,,
+225,Castejón de Sos,webcam,True,Castejón de Sos webcam,,2,https://spotcameras.com/es/c%C3%A1maras/Europa/Espa%C3%B1a/5778-Castej%C3%B3n-de-Sos-Liri-Espa%C3%B1a,False,False,,,,17.31,False,28.04,,
+225,Castejón de Sos,webcam,True,Castejón de Sos webcam,,3,https://es.windfinder.com/webcams/castejon_de_sos,False,False,,,,22.9,False,29.14,,
+225,Castejón de Sos,meteostation,True,Castejón de Sos estación meteorológica viento,82.66,1,https://tandemteam.es/meteorologica-en-el-despegue-de-pedras-blancas/,False,False,,,,11.73,,,,
+225,Castejón de Sos,meteostation,True,Castejón de Sos estación meteorológica viento,,2,https://vieja.tandemteam.es/estacion-meteorologica-en-pedras-blancas/,False,False,,,,15.7,,,,
+225,Castejón de Sos,meteostation,True,Castejón de Sos estación meteorológica viento,,3,https://www.climaynievepirineos.com/estaciones/castejon.htm,False,True,match,match,10.59,25.12,,,yes,Castejón de Sos Davis station reported a minute before capture.
+240,Linhares,webcam,True,Linhares webcam,45.98,1,https://caminhosdafoz.com/live-cameras/,False,RuntimeError,,,,2.04,,,,
+240,Linhares,webcam,True,Linhares webcam,,2,https://www.windfinder.com/webcams/linhares,False,False,,,,18.38,False,26.31,,
+240,Linhares,webcam,True,Linhares webcam,,3,https://webcams.org.ru/linhares.htm,False,False,,,,11.59,False,26.63,,
+240,Linhares,meteostation,False,Linhares estação meteorológica vento,66.68,,,,,,,,,,,,
+244,Csobánc,webcam,True,Csobánc webkamera,103.06,1,https://www.windfinder.com/webcams/csobanc,False,False,,,,16.82,False,25.9,,
+244,Csobánc,meteostation,True,Csobánc szélmérő időjárás állomás,90.43,1,https://holfuy.com/hu/data/606,False,True,match,match,10.49,30.2,,,yes,Csobánc Holfuy 606 wind updated 19 seconds ago.
+244,Csobánc,meteostation,True,Csobánc szélmérő időjárás állomás,,2,https://sikloernyosklub.hu/starthely/csobanc-e-109,False,True,match,match,11.99,30.44,,,yes,Club launch panel reports Holfuy 606 measurements at 18:45.
+244,Csobánc,meteostation,True,Csobánc szélmérő időjárás állomás,,3,https://holfuy.com/en/weather/606,False,True,match,match,10.83,24.1,,,yes,English view of the same Csobánc Holfuy instrument updated 19 seconds ago.
+2,Javorový,webcam,True,Javorový webkamera,40.65,1,https://javorovy-vrch.eu/webkamery/,False,False,,,,18.17,False,24.31,,
+2,Javorový,webcam,True,Javorový webkamera,,2,https://www.chmi.cz/w/javorovy-javorovy-vrch,False,True,match,match,11.62,29.5,,,yes,Night view from Javorový vrch with 18:50 selected.
+2,Javorový,webcam,True,Javorový webkamera,,3,https://www.ceskehory.cz/web-kamera/javorovy-vrch.html,False,True,match,match,14.04,24.32,,,yes,Javorový vrch frame timestamped 18:45 from the same ČHMÚ camera.
+2,Javorový,meteostation,True,Javorový meteostanice vítr,47.12,1,https://www.opocasi.cz/stanice/trinec-oldrichovice-javorovy/,False,True,match,match,12.03,27.3,,,yes,Javorový ČHMÚ measured wind and temperature at 17:50.
+2,Javorový,meteostation,True,Javorový meteostanice vítr,,2,https://www.in-pocasi.cz/archiv/trinec/?detailed_usek=210,False,TimeoutError,,,,40.08,,,,
+2,Javorový,meteostation,True,Javorový meteostanice vítr,,3,https://www.chmi.cz/w/javorovy-javorovy-vrch,False,False,,,,19.5,,,,
+11,Dolní Morava,webcam,True,Dolní Morava webkamera,40.55,1,https://www.dolnimorava.cz/web-kamery,False,False,,,,22.82,False,36.72,,
+11,Dolní Morava,webcam,True,Dolní Morava webkamera,,2,https://eresort.dolnimorava.cz/webkamery/,False,False,,,,14.5,False,66.02,,
+11,Dolní Morava,webcam,True,Dolní Morava webkamera,,3,https://www.in-pocasi.cz/webkamery/pardubicky/dolni-morava---stezka-v-oblacich-520135216/,False,True,match,match,10.17,48.76,,,yes,Dolní Morava Stezka v oblacích frame through fog updated four minutes ago.
+11,Dolní Morava,meteostation,True,Dolní Morava meteostanice vítr,44.03,1,https://www.opocasi.cz/index.php/stanice/dolni-morava-slamenka/,False,True,match,match,13.35,25.92,,,yes,Dolní Morava Slaměnka readings 75 minutes before capture.
+11,Dolní Morava,meteostation,True,Dolní Morava meteostanice vítr,,2,https://www.chmi.cz/w/o2slam01-dolni-morava-slamenka,False,True,match,match,13.02,31.05,,,yes,Same station with ten-minute wind observations up to 18:50.
+11,Dolní Morava,meteostation,True,Dolní Morava meteostanice vítr,,3,https://www.in-pocasi.cz/aktualni-pocasi/dolni_morava/?usek=210,False,False,,,,12.71,,,,
+24,Straník,webcam,True,Straník webkamera,41.79,1,https://meteo.fatracom.com/kamera2.php,False,False,,,,12.39,False,3.78,,
+24,Straník,webcam,True,Straník webkamera,,2,https://www.panorama.sk/sk/webkamera/stranik-kia-slovakia-vodne-dielo-zilina/2475,False,False,,,,12.1,False,26.78,,
+24,Straník,webcam,True,Straník webkamera,,3,https://www.windfinder.com/webcams/stranik,False,False,,,,17.44,False,28.83,,
+24,Straník,meteostation,True,Straník meteostanica vietor,35.29,1,https://startovacky.antik.sk/station/stanica-1?lang=sk,False,TimeoutError,,,,30.59,,,,
+34,Emberger Alm,meteostation,True,Emberger Alm Wetterstation Wind aktuell,60.51,1,https://tauernwetter.at/wetterstationen/emberger_alm,False,True,match,match,9.7,20.9,,,yes,Emberger Alm measured temperature at 19:00 with history.
+34,Emberger Alm,meteostation,True,Emberger Alm Wetterstation Wind aktuell,,2,https://at.wetter.com/windgeschwindigkeiten/oesterreich/emberger-alm/ATAT20138007.html,False,False,,,,12.82,,,,
+34,Emberger Alm,meteostation,True,Emberger Alm Wetterstation Wind aktuell,,3,https://www.embergeralm.com/webcam_D.html,False,False,,,,11.77,,,,
+38,Kössen,webcam,True,Kössen Webcam,53.25,1,https://www.feratel.com/webcams/oesterreich/tirol/koessen-unterberghorn-5610,False,False,,,,13.04,False,27.69,,
+38,Kössen,webcam,True,Kössen Webcam,,2,https://www.walchsee-koessen.com/koessen-webcam/,False,False,,,,22.11,False,27.41,,
+38,Kössen,webcam,True,Kössen Webcam,,3,https://alpencams.de/skigebiete/2/osterreich/313/hochkossen/webcams/2232/unterberghorn-feratel,False,True,match,match,10.74,30.44,,,unknown,Dated Unterberghorn player with all-black viewport. Cannot confirm a frame.
+38,Kössen,meteostation,True,Kössen Wetterstation Wind aktuell,39.06,1,https://tauernwetter.at/messwerte-oesterreich/wetterstation-koessen,False,True,match,match,12.3,25.96,,,yes,Kössen selected on station map with measurements at 19:00.
+38,Kössen,meteostation,True,Kössen Wetterstation Wind aktuell,,2,https://holfuy.com/de/weather/1869,False,False,,,,8.43,,,,
+38,Kössen,meteostation,True,Kössen Wetterstation Wind aktuell,,3,https://de.windfinder.com/report/koessen,False,False,,,,23.24,,,,
+53,Hohe Salve,webcam,True,Hohe Salve Webcam,34.74,1,https://www.hohe.salve.at/de/live-webcam.html,False,False,,,,13.13,False,28.71,,
+53,Hohe Salve,webcam,True,Hohe Salve Webcam,,2,https://www.skiwelt.at/de/webcam-gipfel-hohe-salve.html,False,False,,,,10.78,False,28.35,,
+53,Hohe Salve,webcam,True,Hohe Salve Webcam,,3,https://www.wilderkaiser.info/de/webcam-livecam-hohe-salve.html,False,False,,,,11.79,False,36.35,,
+53,Hohe Salve,meteostation,True,Hohe Salve Wetterstation Wind aktuell,44.69,1,https://de.windfinder.com/report/hohe_salve,False,False,,,,19.6,,,,
+53,Hohe Salve,meteostation,True,Hohe Salve Wetterstation Wind aktuell,,2,https://www.kitzbueheler-alpen.com/de/hosa/aktuelles/wetter.html,False,False,,,,19.54,,,,
+53,Hohe Salve,meteostation,True,Hohe Salve Wetterstation Wind aktuell,,3,https://www.hohe.salve.at/de/live-webcam.html,False,False,,,,9.95,,,,
+77,Żar,webcam,True,Żar kamera na żywo,36.95,1,https://www.pkl.pl/gora-zar/kamery-online.html,False,False,,,,16.08,False,31.31,,
+77,Żar,webcam,True,Żar kamera na żywo,,2,https://gorazar.webcamera.pl/,False,False,,,,29.01,False,31.78,,
+77,Żar,webcam,True,Żar kamera na żywo,,3,https://narciarz.com.pl/osrodki/gora-zar/kamery/,False,False,,,,10.8,False,28.69,,
+82,Fiesch,webcam,True,Fiesch webcam,57.38,1,https://www.windfinder.com/webcams/fiesch_kuehboden_heimat_galfera,False,True,match,other,18.28,41.61,,,unknown,Fiesch panorama in a nearby directory 3 km from the named takeoff. Launch view unclear.
+82,Fiesch,webcam,True,Fiesch webcam,,2,https://www.aletscharena.ch/en/webcam/webcam-fiescheralp-kuhboden,False,False,,,,11.39,False,29.14,,
+82,Fiesch,webcam,True,Fiesch webcam,,3,https://www.valais.ch/en/destinations/aletsch-arena/fiesch%20/webcams/fiescheralp-kuehboden-public,False,False,,,,37.85,False,34.84,,
+82,Fiesch,meteostation,True,Fiesch Wetterstation station météo vent,91.43,,,,,,,,,,,,
+92,Verbier,webcam,True,Verbier webcam,46.7,1,https://verbier4vallees.ch/en/useful-information/webcams,False,False,,,,14.3,False,29.06,,
+92,Verbier,webcam,True,Verbier webcam,,2,https://www.verbier.ch/en/practice/live/webcams/,False,False,,,,18.35,False,29.93,,
+92,Verbier,webcam,True,Verbier webcam,,3,https://www.skylinewebcams.com/en/webcam/schweiz/canton-of-valais/bagnes/verbier.html,False,True,match,match,9.52,38.67,,,no,Black Verbier player with a site clock and no verified frame.
+92,Verbier,meteostation,True,Verbier Wetterstation station météo vent,100.3,1,https://www.flyverbier.ch/meteo/,False,True,match,match,10.74,30.89,,,yes,Croix de Coeur live wind widget updated five minutes before capture.
+92,Verbier,meteostation,True,Verbier Wetterstation station météo vent,,2,https://www.windfinder.com/report/verbier_attelas,False,True,match,match,10.41,38.78,,,yes,Verbier Les Attelas report from a local station updated 17 minutes earlier.
+92,Verbier,meteostation,True,Verbier Wetterstation station météo vent,,3,https://verbier4vallees.ch/fr/informations-utiles/webcams,False,False,,,,10.34,,,,
+133,Bassano,webcam,True,Bassano webcam,124.94,1,https://www.windfinder.com/webcams/antenna_costalunga,False,True,match,match,17.42,35.37,,,no,Nearest listed camera is Piazza degli Scacchi 10.1 km away.
+133,Bassano,webcam,True,Bassano webcam,,2,https://www.brentonicoski.com/it/webcam/index,False,True,other,other,15.8,40.77,,,no,Brentonico ski area cameras without a Bassano view.
+133,Bassano,webcam,True,Bassano webcam,,3,https://www.neveitalia.it/ski/brentonico/webcam/erbezzo-ovest-monte-baldo,False,True,other,other,10.34,29.2,,,no,Monte Baldo and Brentonico page without a Bassano view.
+133,Bassano,meteostation,True,Bassano stazione meteo vento,80.34,1,https://www.cimagrappa.it/stazione_meteo.php,False,False,,,,36.44,,,,
+133,Bassano,meteostation,True,Bassano stazione meteo vento,,2,https://www.lineameteo.it/stazioni.php?id=2510,False,True,unknown,other,18.73,32.38,,,yes,Bassano del Grappa station visible in screenshot at 127 m with readings at 19:00. Valley site only.
+133,Bassano,meteostation,True,Bassano stazione meteo vento,,3,https://www.meteobassano.it/Default.asp,False,TimeoutError,,,,37.02,,,,
+140,Col Rodella,webcam,True,Col Rodella webcam,50.28,1,https://colrodella.panomax.com/,False,False,,,,17.16,False,25.03,,
+140,Col Rodella,webcam,True,Col Rodella webcam,,2,https://www.neveitalia.it/ski/fassa/webcam/col-rodella-campitello-di-fassa,False,False,,,,21.47,False,28.46,,
+140,Col Rodella,webcam,True,Col Rodella webcam,,3,https://www.fassa.com/en/webcam/canazei-belvedere-col-rodella-passo-pordoi/webcam-campitello-col-rodella,False,False,,,,17.58,False,26.41,,
+140,Col Rodella,meteostation,True,Col Rodella stazione meteo vento,41.21,1,https://www.dolomitesmeteo.it/colrodella/,False,False,,,,28.93,,,,
+140,Col Rodella,meteostation,True,Col Rodella stazione meteo vento,,2,https://icarusfassa.it/stazione-meteo-icarus-flying-team/,False,False,,,,12.28,,,,
+140,Col Rodella,meteostation,True,Col Rodella stazione meteo vento,,3,https://it.windfinder.com/windstatistics/col_rodella,False,False,,,,19.13,,,,
+182,Kobala,webcam,True,Kobala spletna kamera,66.77,1,https://kobala.si/kamere-v-zivo/,True,False,,,,25.39,False,32.39,,
+182,Kobala,webcam,True,Kobala spletna kamera,,2,https://www.windfinder.com/webcams/kobala,False,True,match,other,20.64,62.45,,,no,Nearest listed view is a farm 5.7 km away.
+182,Kobala,webcam,True,Kobala spletna kamera,,3,https://kobala.si/en/live-cameras/,False,False,,,,17.74,False,25.62,,
+182,Kobala,meteostation,True,Kobala vremenska postaja veter,152.7,1,https://kobala.si/vremenske-postaje/,True,False,,,,25.78,,,,
+182,Kobala,meteostation,True,Kobala vremenska postaja veter,,2,https://kobala.si/en/live-cameras/,False,False,,,,21.11,,,,
+182,Kobala,meteostation,True,Kobala vremenska postaja veter,,3,http://kobala.si/en/weather-stations/,False,False,,,,17.41,,,,
+185,Col de La Forclaz,webcam,True,Col de La Forclaz webcam,31.81,1,https://cols-en-direct.fr/bornes/col-de-la-forclaz/,False,True,match,match,10.25,23.58,,,no,Current road camera at the pass shows only the highway.
+185,Col de La Forclaz,webcam,True,Col de La Forclaz webcam,,2,https://www.chaletlapricaz.com/webcam-parapente-annecy/,False,False,,,,24.42,True,27.82,yes,Chalet La Pricaz at Col de la Forclaz shows the takeoff with a 19:44:59 frame at 19:45.
+185,Col de La Forclaz,webcam,True,Col de La Forclaz webcam,,3,https://www.ventusky.com/webcam-361841644,False,False,,,,13.17,False,29.31,,
+185,Col de La Forclaz,meteostation,True,Col de La Forclaz balise météo vent parapente,44.29,1,http://www.balisemeteo.com/balise.php?idBalise=75,False,True,other,other,9.44,19.11,,,yes,Montmin décollage FFVL wind at 19:39 with station coordinates about 36 m from recorded takeoff.
+185,Col de La Forclaz,meteostation,True,Col de La Forclaz balise météo vent parapente,,2,https://parapente-meteo.com/sites/montmin-col-de-la-forclaz,False,False,,,,11.85,,,,
+185,Col de La Forclaz,meteostation,True,Col de La Forclaz balise météo vent parapente,,3,https://www.ecole-de-parapente.fr/meteo-parapente/decollage-parapente-ffvl-du-col-de-la-forclaz-montmin/,False,False,,,,19.53,,,,
+197,Millau,webcam,True,Millau webcam,56.04,1,https://millau-evasion.com/webcam-puncho/,False,False,,,,16.72,False,26.63,,
+197,Millau,webcam,True,Millau webcam,,2,https://www.fly-millau-parapente.com/webcam-millau-puncho-fly-millau,True,False,,,,18.05,False,26.32,,
+197,Millau,webcam,True,Millau webcam,,3,https://www.ventusky.com/webcam-247058421,False,False,,,,14.19,False,29.34,,
+224,Pegalajar,webcam,True,Pegalajar webcam,70.48,1,https://www.windfinder.com/webcams/pegalajar_jaen,False,False,,,,13.2,False,25.95,,
+224,Pegalajar,webcam,True,Pegalajar webcam,,2,https://pueblosdeandalucia.net/webcam/webcams-de-pegalajar-jaen/,False,False,,,,21.11,True,33.92,no,Only Cazorla camera 60 km from Pegalajar. Page update time does not establish a fresh frame.
+224,Pegalajar,webcam,True,Pegalajar webcam,,3,https://www.webcam-netzwerk.de/Spain/Pegalajar/2461363.html,False,False,,,,14.87,False,28.08,,
+224,Pegalajar,meteostation,False,Pegalajar estación meteorológica viento,110.34,,,,,,,,,,,,
+242,Óbuda,webcam,True,Óbuda webkamera,81.62,1,https://www.idokep.hu/webkamera/nagyatilla84,False,False,,,,20.43,False,26.42,,
+242,Óbuda,webcam,True,Óbuda webkamera,,2,https://magyarok.top/webkamera391.html,False,False,,,,11.9,False,26.32,,
+242,Óbuda,webcam,True,Óbuda webkamera,,3,https://airportwebcams.net/harmashatarhegyi-airfield-webcam/,False,False,,,,11.57,False,26.25,,
+242,Óbuda,meteostation,True,Óbuda szélmérő időjárás állomás,87.02,1,https://holfuy.com/hu/weather/143,False,True,unknown,unknown,11.04,27.46,,,yes,Hármashatár-hegy is a spelling variant of the trusted Óbuda takeoff alias. Holfuy data updated 51 seconds ago.
+242,Óbuda,meteostation,True,Óbuda szélmérő időjárás állomás,,2,https://www.idokep.hu/webkamera/nagyatilla84,False,False,,,,14.84,,,,
+242,Óbuda,meteostation,True,Óbuda szélmérő időjárás állomás,,3,https://www.meteoblue.com/hu/id%C5%91j%C3%A1r%C3%A1s/webcams/h%C3%A1rmashat%C3%A1r-hegy_magyarorsz%C3%A1g_3051709,False,False,,,,13.12,,,,

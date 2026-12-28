@@ -1,0 +1,41 @@
+case,url,usable,evidence,captured
+25/meteostation/2,https://www.opocasi.sk/stanice/donovaly/,yes,Donovaly SHMÚ measurements at 18:10 with wind history.,2026-12-28T18:30+01:00
+25/meteostation/3,https://emeteo.sk/shmu/@donovaly,yes,Donovaly SHMÚ station panel updated five minutes before capture.,2026-12-28T18:30+01:00
+40/meteostation/1,https://www.kso.ac.at/index.php,yes,Kanzelhöhe observatory temperature and wind three minutes before capture in UTC.,2026-12-28T18:33+01:00
+40/meteostation/2,https://tauernwetter.at/messwerte-oesterreich/wetterstation-kanzelhoehe,yes,Kanzelhöhe measurement in the 18:20 station table below a dedicated heading.,2026-12-28T18:34+01:00
+85/webcam/1,https://www.windfinder.com/webcams/amisbuehl,no,Nearby camera directory. Closest view is Lake Thun 600 m away without a launch label.,2026-12-28T18:35+01:00
+85/meteostation/2,https://holfuy.com/en/weather/1808,yes,Amisbühl takeoff wind readings updated 41 seconds ago.,2026-12-28T18:37+01:00
+85/meteostation/3,https://www.wunderground.com/dashboard/pws/IBEATE2,yes,Amisbühl personal station panel with readings updated five seconds ago.,2026-12-28T18:38+01:00
+135/webcam/1,https://www.windfinder.com/webcams/meduno_monte_valinis,no,Only Piazza Italia camera 10.1 km away.,2026-12-28T18:39+01:00
+183/webcam/2,https://www.hribi.net/spletna_kamera/lijak/344,no,Live highway image labeled viadukt Lijak without a launch view.,2026-12-28T18:40+01:00
+183/webcam/3,https://svethribov.si/spletne-kamere/lijak,no,Same highway viaduct image as the other directory.,2026-12-28T18:41+01:00
+183/meteostation/3,https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.html,no,National station readings without a Lijak label.,2026-12-28T18:43+01:00
+207/webcam/3,https://www.skiinfo.fr/alpes-du-sud/greolieres-audibergue/webcams,unknown,Gréolières ski camera rounds the age to two hours. Exact freshness uncertain.,2026-12-28T18:45+01:00
+207/meteostation/1,http://www.balisemeteo.com/balise.php?idBalise=155,yes,Gréolières FFVL wind reading six minutes before capture.,2026-12-28T18:46+01:00
+225/meteostation/3,https://www.climaynievepirineos.com/estaciones/castejon.htm,yes,Castejón de Sos Davis station reported a minute before capture.,2026-12-28T18:50+01:00
+244/meteostation/1,https://holfuy.com/hu/data/606,yes,Csobánc Holfuy 606 wind updated 19 seconds ago.,2026-12-28T18:57+01:00
+244/meteostation/2,https://sikloernyosklub.hu/starthely/csobanc-e-109,yes,Club launch panel reports Holfuy 606 measurements at 18:45.,2026-12-28T18:57+01:00
+244/meteostation/3,https://holfuy.com/en/weather/606,yes,English view of the same Csobánc Holfuy instrument updated 19 seconds ago.,2026-12-28T18:58+01:00
+2/webcam/2,https://www.chmi.cz/w/javorovy-javorovy-vrch,yes,Night view from Javorový vrch with 18:50 selected.,2026-12-28T18:59+01:00
+2/webcam/3,https://www.ceskehory.cz/web-kamera/javorovy-vrch.html,yes,Javorový vrch frame timestamped 18:45 from the same ČHMÚ camera.,2026-12-28T19:00+01:00
+2/meteostation/1,https://www.opocasi.cz/stanice/trinec-oldrichovice-javorovy/,yes,Javorový ČHMÚ measured wind and temperature at 17:50.,2026-12-28T19:01+01:00
+11/webcam/3,https://www.in-pocasi.cz/webkamery/pardubicky/dolni-morava---stezka-v-oblacich-520135216/,yes,Dolní Morava Stezka v oblacích frame through fog updated four minutes ago.,2026-12-28T19:04+01:00
+11/meteostation/1,https://www.opocasi.cz/index.php/stanice/dolni-morava-slamenka/,yes,Dolní Morava Slaměnka readings 75 minutes before capture.,2026-12-28T19:05+01:00
+11/meteostation/2,https://www.chmi.cz/w/o2slam01-dolni-morava-slamenka,yes,Same station with ten-minute wind observations up to 18:50.,2026-12-28T19:06+01:00
+34/meteostation/1,https://tauernwetter.at/wetterstationen/emberger_alm,yes,Emberger Alm measured temperature at 19:00 with history.,2026-12-28T19:10+01:00
+38/webcam/3,https://alpencams.de/skigebiete/2/osterreich/313/hochkossen/webcams/2232/unterberghorn-feratel,unknown,Dated Unterberghorn player with all-black viewport. Cannot confirm a frame.,2026-12-28T19:12+01:00
+38/meteostation/1,https://tauernwetter.at/messwerte-oesterreich/wetterstation-koessen,yes,Kössen selected on station map with measurements at 19:00.,2026-12-28T19:13+01:00
+82/webcam/1,https://www.windfinder.com/webcams/fiesch_kuehboden_heimat_galfera,unknown,Fiesch panorama in a nearby directory 3 km from the named takeoff. Launch view unclear.,2026-12-28T19:20+01:00
+92/webcam/3,https://www.skylinewebcams.com/en/webcam/schweiz/canton-of-valais/bagnes/verbier.html,no,Black Verbier player with a site clock and no verified frame.,2026-12-28T19:24+01:00
+92/meteostation/1,https://www.flyverbier.ch/meteo/,yes,Croix de Coeur live wind widget updated five minutes before capture.,2026-12-28T19:26+01:00
+92/meteostation/2,https://www.windfinder.com/report/verbier_attelas,yes,Verbier Les Attelas report from a local station updated 17 minutes earlier.,2026-12-28T19:27+01:00
+133/webcam/1,https://www.windfinder.com/webcams/antenna_costalunga,no,Nearest listed camera is Piazza degli Scacchi 10.1 km away.,2026-12-28T19:30+01:00
+133/webcam/2,https://www.brentonicoski.com/it/webcam/index,no,Brentonico ski area cameras without a Bassano view.,2026-12-28T19:30+01:00
+133/webcam/3,https://www.neveitalia.it/ski/brentonico/webcam/erbezzo-ovest-monte-baldo,no,Monte Baldo and Brentonico page without a Bassano view.,2026-12-28T19:31+01:00
+133/meteostation/2,https://www.lineameteo.it/stazioni.php?id=2510,yes,Bassano del Grappa station visible in screenshot at 127 m with readings at 19:00. Valley site only.,2026-12-28T19:33+01:00
+182/webcam/2,https://www.windfinder.com/webcams/kobala,no,Nearest listed view is a farm 5.7 km away.,2026-12-28T19:40+01:00
+185/webcam/1,https://cols-en-direct.fr/bornes/col-de-la-forclaz/,no,Current road camera at the pass shows only the highway.,2026-12-28T19:45+01:00
+185/meteostation/1,http://www.balisemeteo.com/balise.php?idBalise=75,yes,Montmin décollage FFVL wind at 19:39 with station coordinates about 36 m from recorded takeoff.,2026-12-28T19:47+01:00
+242/meteostation/1,https://holfuy.com/hu/weather/143,yes,Hármashatár-hegy is a spelling variant of the trusted Óbuda takeoff alias. Holfuy data updated 51 seconds ago.,2026-12-28T19:57+01:00
+185/webcam/2,https://www.chaletlapricaz.com/webcam-parapente-annecy/,yes,Chalet La Pricaz at Col de la Forclaz shows the takeoff with a 19:44:59 frame at 19:45.,2026-12-28T19:45+01:00
+224/webcam/2,https://pueblosdeandalucia.net/webcam/webcams-de-pegalajar-jaen/,no,Only Cazorla camera 60 km from Pegalajar. Page update time does not establish a fresh frame.,2026-12-28T19:51+01:00
