@@ -78,6 +78,31 @@ environment. Run discovery in an isolated account without unrelated credentials.
 See the [12-country discovery benchmark](outputs/eval-wide.md) for all 36 attempts,
 manual page reviews and commands to repeat the comparison with equal budgets.
 
+### Launch identity pilot
+
+```bash
+poetry run ground-crew check-launch https://clubevertical.org/en/azinha/ Linhares PT
+poetry run ground-crew check-launch https://clubevertical.org/en/azinha/ Azinha PT
+```
+
+This optional read-only check visits one page with no exploration. Supply a
+launch name and country code. Repeat `--alias "alternate name"` only for
+verified names of that launch. The output is one of three values.
+
+* `match` requires a whole name or alias in the rendered text and a positive
+  local Qwen judgment using that text and a screenshot.
+* `other` indicates evidence for another flying site.
+* `unknown` indicates insufficient evidence, including missing pages.
+
+Capture and model errors exit unsuccessfully. A mention in a menu or a club
+domain is insufficient. Names are case and accent insensitive. The pilot
+does not verify coordinates, qualify the operator, or assess freshness.
+Use the separate binary judges for live resources. No discovery, extraction
+or audit decisions are changed by the pilot.
+
+See the [identity evaluation](outputs/eval-identity.md) for replay instructions
+and limitations.
+
 ### Single-page judges
 
 ```bash

@@ -1,0 +1,43 @@
+group,name,country,aliases,url,expected
+wide,Kozákov,CZ,,http://www.dandyshop.net/,yes
+wide,Kozákov,CZ,,https://www.pgbaraka.cz/tereny/kozakov/,yes
+wide,Kozákov,CZ,,https://www.jakovitr.cz/tandemove-lety/letove-tereny/22-kozakov.html,yes
+wide,Kozákov,CZ,,https://fly4you.cz/,yes
+wide,Donovaly,SK,,https://www.paraglidingcenter.sk/sk/letove-tereny,yes
+wide,Donovaly,SK,,https://www.parksnow.sk/en/winter/activities-winter/Paragliding/,no
+wide,Donovaly,SK,,https://www.parksnow.sk/sk/lanovka-nova-hola/,yes
+wide,Skrzyczne,PL,,https://bsp.beskidy.pl/skrzyczne/,yes
+wide,Skrzyczne,PL,,https://beskid-paralotnie.pl/,no
+wide,Skrzyczne,PL,,https://psp.org.pl/skrzyczne/,yes
+wide,Skrzyczne,PL,,https://ekstremalnebeskidy.pl/,yes
+wide,Gerlitzen,AT,,https://www.gerlitzen.com/de/paragleiten,yes
+wide,Gerlitzen,AT,,https://www.gerlitzenparagliding.com/de/pilot-info,yes
+wide,Amisbühl,CH,,https://deltaclub-interlaken.ch/startplatz-amisbuehl/,yes
+wide,Meduno,IT,,https://scuolaparapendioadventure.it/dovevoliamo/,yes
+wide,Meduno,IT,,https://www.medunoinvolo.it/it/c/869321/il-monte-valinis,yes
+wide,Lijak,SI,,https://parklijak.com/sl/padalstvo/,yes
+wide,Lijak,SI,,https://www.polet-ng.si/o-drustvu.html,yes
+wide,Castejón de Sos,ES,,https://www.volarencastejon.com/servicios/,yes
+wide,Castejón de Sos,ES,,https://www.parapentecastejondesos.es/,yes
+wide,Castejón de Sos,ES,,https://www.volarencastejon.com/,yes
+wide,Castejón de Sos,ES,,https://www.valledebenasque.es/,yes
+wide,Linhares,PT,,https://clubevertical.org/en/azinha/,no
+wide,Linhares,PT,,https://clubevertical.org/en/flying-area/,yes
+wide,Linhares,PT,,https://www.cm-celoricodabeira.pt/festival-de-parapente-linhares-da-beira-10-a-14-de-junho/,yes
+wide,Csobánc,HU,,https://mpctandem.hu/csobanc,yes
+wide,Csobánc,HU,,https://www.tandemfly.hu/,no
+wide,Hochries,DE,,https://www.gsc-hochries.de/,yes
+wide,Hochries,DE,,https://www.flugschule-hochries.de/ueber-uns/unser-fluggebiet/,yes
+wide,Hochries,DE,,https://www.gsc-hochries.de/fluggebiet/,yes
+wide,Hochries,DE,,https://www.gleitzeit-tandemfliegen.de/gebiete/tandemflug-hochries,yes
+paired,Azinha,PT,,https://clubevertical.org/en/azinha/,yes
+paired,Černá hora,CZ,,https://fly4you.cz/,no
+paired,Raná,CZ,,https://www.pgbaraka.cz/tereny/kozakov/,no
+paired,Żar,PL,,https://bsp.beskidy.pl/skrzyczne/,no
+paired,Kössen,AT,,https://www.gerlitzenparagliding.com/de/pilot-info,no
+paired,Fiesch,CH,,https://deltaclub-interlaken.ch/startplatz-amisbuehl/,no
+paired,Feltre,IT,,https://scuolaparapendioadventure.it/dovevoliamo/,no
+paired,Kobala,SI,,https://parklijak.com/sl/padalstvo/,no
+paired,Peña Negra,ES,,https://www.parapentecastejondesos.es/,no
+paired,Óbuda,HU,,https://mpctandem.hu/csobanc,no
+paired,Brauneck,DE,,https://www.gsc-hochries.de/fluggebiet/,no

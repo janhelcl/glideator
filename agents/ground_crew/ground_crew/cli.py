@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from .agent_runner import CandidateRetrievalAgent, WebcamExtractorAgent, MeteostationExtractorAgent
+from .agent_runner.identity import LaunchJudge
 from .agent_runner.judges import MeteostationJudge, WebcamJudge
 from .db import get_engine
 from .discovery import Discovery, require_results
@@ -36,6 +37,16 @@ from .validation.io import (
 
 app = typer.Typer(help="Ground Crew - Manage extraction run data")
 console = Console()
+
+
+@app.command("check-launch")
+def check_launch(
+    url: str, name: str, country: str,
+    alias: Optional[List[str]] = typer.Option(None, "--alias", help="Verified alternate launch name. Repeatable."),
+):
+    """Check one page for the requested launch. Print match, other or unknown."""
+    verdict = asyncio.run(LaunchJudge().run(url, name=name, country=country, aliases=alias or []))
+    typer.echo(verdict)
 
 
 @app.command("judge")
