@@ -141,6 +141,39 @@ no positive, a failed check gives `retry`, all negatives give `review_stale`, an
 no URLs gives `discover_missing`. This pilot neither launches discovery automatically
 nor writes to the database.
 
+For a persistent local audit, run the same command again with the same history file.
+
+```bash
+mkdir -p outputs/eval
+poetry run python -m ground_crew.audit_links outputs/site_resources.json --sites 1 3 \
+  --history outputs/eval/links.sqlite
+```
+
+History mode appends observations by URL and feature, sharing liveness across
+sites. Each invocation checks only due resources and emits current decisions for
+all selected sites. `next_check_epoch` is the earliest due time in Unix seconds.
+The pilot retries a first negative or a technical failure after two hours.
+Two consecutive due negatives flag a link for review. A technical failure breaks
+that sequence. Covered and review links are checked again after 24 hours.
+Use one process per history file. The command exits after one pass. No timer,
+automatic removal or rediscovery is installed. A live result still needs
+separate geographic review.
+
+### Repeat the extraction and location benchmarks
+
+Run from the Ground Crew directory with the local Qwen endpoint and a headed
+browser available. See [the recovery report](outputs/eval-recovery.md).
+The first command uses the tracked attempt list, writes checkpoints under
+`outputs/eval/recovery` and revisits negatives once. The second needs the original
+local pipeline captures in `outputs/eval/e2e30/pages` to reproduce baseline scores.
+Use a clean run directory for a fresh trial. Reusing the directory resumes it.
+
+```bash
+poetry run python -m ground_crew.eval_recovery
+poetry run python -m ground_crew.eval_resource_locations
+poetry run python -m ground_crew.eval_recovery_report
+```
+
 ### Benchmark the judges
 
 ```bash

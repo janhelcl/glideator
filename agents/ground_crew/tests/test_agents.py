@@ -153,6 +153,10 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         result = await agent.run()
         self.assertTrue(result["is_successful"])
         self.assertAlmostEqual(result["usage_stats"]["total_cost"], 0.3)
+        self.assertEqual(agent.attempts[0], {
+            "status": "completed", "success": False, "valid_output": True, "found": False,
+        })
+        self.assertFalse(agent.attempts[1]["valid_output"])
         self.assertEqual(result["structured_output"], {"found": False, "webcam_url": ""})
 
     async def test_failed_features_are_never_saved_as_negatives(self):

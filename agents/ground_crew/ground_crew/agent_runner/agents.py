@@ -57,6 +57,7 @@ class BrowserUseBaseAgent:
         cost = 0.0
         self.steps = 0
         self.judgement = None
+        self.attempts = []
         duration = 0.0
         for _ in range(self.n_tries):
             history = await self._run_single_try()
@@ -66,10 +67,16 @@ class BrowserUseBaseAgent:
             duration += history.total_duration_seconds()
             cost = None if cost is None or history.cost_usd is None else cost + history.cost_usd
             output = history.structured_output
+            verdict = history.is_successful()
+            valid = isinstance(output, self.output_model_schema)
+            self.attempts.append({
+                "status": history.status, "success": verdict, "valid_output": valid,
+                "found": getattr(output, "found", None) if valid else None,
+            })
             successful = (
                 history.is_done()
-                and history.is_successful() is not False
-                and isinstance(output, self.output_model_schema)
+                and verdict is not False
+                and valid
             )
             if successful or history.status == "error":
                 break

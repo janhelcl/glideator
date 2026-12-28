@@ -69,15 +69,15 @@ async def inspect(path, url, target, judge):
     return {"verdict": await judge.decide(snapshot, image, **target)}
 
 
-async def extract(feature, url):
+async def extract(feature, url, *, limits=None):
     agent = FEATURES[feature][1]("qwen")
     agent.n_tries = 1
-    agent.run_options = LIMITS.copy()
+    agent.run_options = (limits or LIMITS).copy()
     agent.set_task(url)
     result = await agent.run()
     output = result.get("structured_output") or {}
     link = output.get(feature + "_url", "").strip() if output.get("found") else ""
-    return dict(result, steps=agent.steps, url=link)
+    return dict(result, steps=agent.steps, url=link, attempts=agent.attempts)
 
 
 async def check(path, url, feature):
