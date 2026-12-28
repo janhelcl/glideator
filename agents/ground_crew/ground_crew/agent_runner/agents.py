@@ -50,6 +50,7 @@ class BrowserUseBaseAgent:
         self.headed = (model or os.getenv("GROUND_CREW_MODEL", DEFAULT_MODEL)).strip() == "qwen"
         self.steps = 0
         self.judgement = None
+        self.run_options = {}
 
     async def run(self) -> dict:
         usage = Counter()
@@ -99,7 +100,7 @@ class BrowserUseBaseAgent:
             output_model_schema=self.output_model_schema,
             **vision_options,
         )
-        return await agent.run()
+        return await agent.run(**self.run_options)
 
 
 class CandidateRetrievalAgent(BrowserUseBaseAgent):

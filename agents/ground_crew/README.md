@@ -75,6 +75,9 @@ stale and unseen hosts can be useful. Inspect the returned pages before interpre
 differences as mistakes. Browser Use runs generated Python with access to the local
 environment. Run discovery in an isolated account without unrelated credentials.
 
+See the [12-country discovery benchmark](outputs/eval-wide.md) for all 36 attempts,
+manual page reviews and commands to repeat the comparison with equal budgets.
+
 ### Single-page judges
 
 ```bash
