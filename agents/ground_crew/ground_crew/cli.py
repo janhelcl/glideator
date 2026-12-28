@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from .agent_runner import CandidateRetrievalAgent, WebcamExtractorAgent, MeteostationExtractorAgent
+from .agent_runner.geography import check_resource
 from .agent_runner.identity import LaunchJudge
 from .agent_runner.judges import MeteostationJudge, WebcamJudge
 from .db import get_engine
@@ -25,7 +26,7 @@ from .extraction_io import (
 )
 from .io import load_extraction_run
 from .site_resources_query import fetch_all_site_resources, fetch_site_resources
-from .sites import format_site_details, get_sites
+from .sites import format_site_details, get_sites, load_spots
 from .validation import BrowserValidator, ValidationResult, ValidationStatus
 from .validation.io import (
     create_validation_run,
@@ -47,6 +48,21 @@ def check_launch(
     """Check one page for the requested launch. Print match, other or unknown."""
     verdict = asyncio.run(LaunchJudge().run(url, name=name, country=country, aliases=alias or []))
     typer.echo(verdict)
+
+
+@app.command("check-resource")
+def inspect_resource(site_id: int, feature: str, url: str):
+    """Check one link for liveness and site association. Print experimental evidence as JSON."""
+    if feature not in ("webcam", "meteostation"):
+        raise typer.BadParameter("Choose webcam or meteostation")
+    engine = get_engine()
+    selected = get_sites(engine, site_id=site_id)
+    if selected.empty:
+        raise typer.BadParameter(f"Unknown site {site_id}")
+    target = selected.iloc[0][["name", "country", "aliases"]].to_dict()
+    spots = load_spots(engine, {site_id})[site_id]
+    result = asyncio.run(check_resource(url, feature, target, spots))
+    typer.echo(json.dumps(result, ensure_ascii=False))
 
 
 @app.command("judge")

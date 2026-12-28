@@ -1,11 +1,14 @@
 """Site metadata utilities shared across Ground Crew components."""
 
+from collections import defaultdict
+
 import pandas as pd
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 
-def get_sites(engine: Engine) -> pd.DataFrame:
-    """Return a DataFrame with all paragliding sites available in the mart."""
+def get_sites(engine: Engine, *, site_id: int | None = None) -> pd.DataFrame:
+    """Return mart site metadata, optionally for a single site."""
     query = """
     SELECT s.site_id, s.name, s.country, ARRAY(
         SELECT DISTINCT p.name FROM source.spots p
@@ -13,6 +16,10 @@ def get_sites(engine: Engine) -> pd.DataFrame:
         ORDER BY p.name
     ) || ARRAY_REMOVE(ARRAY[CASE WHEN RIGHT(s.xc_name, 3) <> '...' THEN s.xc_name END], NULL) AS aliases
     FROM glideator_mart.dim_sites s
+    """
+    if site_id is not None:
+        return pd.read_sql(query + " WHERE s.site_id = %s", engine, params=(site_id,))
+    query += """
     ORDER BY row_number() OVER (PARTITION BY s.country ORDER BY s.site_id), s.country
     """
     return pd.read_sql(query, engine)
@@ -72,3 +79,16 @@ def format_site_details(site_name: str, country: str, engine: Engine) -> str:
         return f"{site_name} ({country})"
 
 
+def load_spots(engine, site_ids):
+    query = text("""
+        SELECT site_id, name, type, latitude, longitude, altitude
+        FROM source.spots
+        WHERE site_id = ANY(:ids) AND type IN ('takeoff', 'landing')
+          AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180
+        ORDER BY site_id, spot_id
+    """)
+    spots = defaultdict(list)
+    with engine.connect() as conn:
+        for spot in conn.execute(query, {"ids": sorted(site_ids)}).mappings():
+            spots[spot["site_id"]].append(spot)
+    return spots

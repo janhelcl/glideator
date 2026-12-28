@@ -174,6 +174,26 @@ poetry run python -m ground_crew.eval_resource_locations
 poetry run python -m ground_crew.eval_recovery_report
 ```
 
+### Check one live resource against a site
+
+The experimental command reads site metadata from the configured database.
+It captures the URL once, runs the existing binary judge and, for a live
+result, adds [location evidence](outputs/eval-geography.md) from the same
+capture. It prints JSON and makes no database writes.
+
+```bash
+poetry run ground-crew check-resource 185 meteostation 'http://www.balisemeteo.com/balise.php?idBalise=75'
+```
+
+A location of `review` flags a conflict, distance concern, nearby-camera
+directory or traffic view. The ordinary `judge` command still prints only
+yes or no. The audit and discovery defaults are unchanged.
+
+To reproduce the benchmark with the original local captures, run
+`poetry run python -m ground_crew.eval_geography` followed by
+`poetry run python -m ground_crew.eval_geography_report`. The latter reads
+current takeoff and landing coordinates, which can change over time.
+
 ### Search for missing resources directly
 
 The [direct search experiment](outputs/eval-direct.md) uses saved coverage
