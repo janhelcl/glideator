@@ -1,0 +1,229 @@
+[
+  {
+    "site_id": 3,
+    "name": "Kozákov",
+    "country": "CZ",
+    "aliases": []
+  },
+  {
+    "site_id": 25,
+    "name": "Donovaly",
+    "country": "SK",
+    "aliases": []
+  },
+  {
+    "site_id": 76,
+    "name": "Skrzyczne",
+    "country": "PL",
+    "aliases": []
+  },
+  {
+    "site_id": 40,
+    "name": "Gerlitzen",
+    "country": "AT",
+    "aliases": [
+      "Kanzelhöhe",
+      "Ossiachberg"
+    ]
+  },
+  {
+    "site_id": 85,
+    "name": "Amisbühl",
+    "country": "CH",
+    "aliases": [
+      "Beatenberg",
+      "Bergbo",
+      "Howald"
+    ]
+  },
+  {
+    "site_id": 135,
+    "name": "Meduno",
+    "country": "IT",
+    "aliases": [
+      "Monte Valinis"
+    ]
+  },
+  {
+    "site_id": 183,
+    "name": "Lijak",
+    "country": "SI",
+    "aliases": []
+  },
+  {
+    "site_id": 207,
+    "name": "Gréolières",
+    "country": "FR",
+    "aliases": []
+  },
+  {
+    "site_id": 225,
+    "name": "Castejón de Sos",
+    "country": "ES",
+    "aliases": [
+      "Pedras Blancas",
+      "Rials"
+    ]
+  },
+  {
+    "site_id": 240,
+    "name": "Linhares",
+    "country": "PT",
+    "aliases": []
+  },
+  {
+    "site_id": 244,
+    "name": "Csobánc",
+    "country": "HU",
+    "aliases": []
+  },
+  {
+    "site_id": 70,
+    "name": "Hochries",
+    "country": "DE",
+    "aliases": []
+  },
+  {
+    "site_id": 2,
+    "name": "Javorový",
+    "country": "CZ",
+    "aliases": []
+  },
+  {
+    "site_id": 11,
+    "name": "Dolní Morava",
+    "country": "CZ",
+    "aliases": [
+      "Slamník"
+    ]
+  },
+  {
+    "site_id": 24,
+    "name": "Straník",
+    "country": "SK",
+    "aliases": []
+  },
+  {
+    "site_id": 34,
+    "name": "Emberger Alm",
+    "country": "AT",
+    "aliases": []
+  },
+  {
+    "site_id": 38,
+    "name": "Kössen",
+    "country": "AT",
+    "aliases": [
+      "Unterberghorn"
+    ]
+  },
+  {
+    "site_id": 53,
+    "name": "Hohe Salve",
+    "country": "AT",
+    "aliases": []
+  },
+  {
+    "site_id": 69,
+    "name": "Wallberg",
+    "country": "DE",
+    "aliases": [
+      "Wallberg Alm",
+      "Wallberg Kircherl"
+    ]
+  },
+  {
+    "site_id": 71,
+    "name": "Rammelsberg",
+    "country": "DE",
+    "aliases": []
+  },
+  {
+    "site_id": 77,
+    "name": "Żar",
+    "country": "PL",
+    "aliases": [
+      "Zar"
+    ]
+  },
+  {
+    "site_id": 82,
+    "name": "Fiesch",
+    "country": "CH",
+    "aliases": [
+      "Galvera",
+      "Kühboden"
+    ]
+  },
+  {
+    "site_id": 92,
+    "name": "Verbier",
+    "country": "CH",
+    "aliases": [
+      "Croix de Coeur",
+      "Fontanet",
+      "Les Attelas",
+      "Les Ruinettes",
+      "Mayen du Bry",
+      "Savoleyres"
+    ]
+  },
+  {
+    "site_id": 133,
+    "name": "Bassano",
+    "country": "IT",
+    "aliases": [
+      "Antenne Costalunga",
+      "Casette",
+      "Chalet Stella Alpina",
+      "Colle Campeggia",
+      "Da Moni Monitone",
+      "Panettone",
+      "Tappeti"
+    ]
+  },
+  {
+    "site_id": 140,
+    "name": "Col Rodella",
+    "country": "IT",
+    "aliases": []
+  },
+  {
+    "site_id": 182,
+    "name": "Kobala",
+    "country": "SI",
+    "aliases": [
+      "Kobilja Glava"
+    ]
+  },
+  {
+    "site_id": 185,
+    "name": "Col de La Forclaz",
+    "country": "FR",
+    "aliases": []
+  },
+  {
+    "site_id": 197,
+    "name": "Millau",
+    "country": "FR",
+    "aliases": [
+      "Puncho d'Agast"
+    ]
+  },
+  {
+    "site_id": 224,
+    "name": "Pegalajar",
+    "country": "ES",
+    "aliases": [
+      "Peña del Águila"
+    ]
+  },
+  {
+    "site_id": 242,
+    "name": "Óbuda",
+    "country": "HU",
+    "aliases": [
+      "Hármashatárhegy"
+    ]
+  }
+]

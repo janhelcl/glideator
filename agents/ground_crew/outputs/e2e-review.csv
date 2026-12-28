@@ -1,0 +1,32 @@
+attempt,usable,evidence
+3/3-webcam,yes,Dated sequence of outdoor frames identified as Kozákov.
+3/3-meteostation,yes,Kozákov tower panel shows current wind and a sequence of readings.
+25/1-webcam,no,Donovaly players contain gray placeholders without a frame or playback.
+76/0-meteostation,yes,Skrzyczne summit and east launch measurements updated one minute before capture.
+40/0-webcam,yes,Gerlitzen Gipfel panorama time is seven minutes before capture.
+85/0-meteostation,unknown,Judge stage failed. Retry needed.
+135/1-meteostation,no,Mountain guide and gallery without current measurements in the capture.
+183/0-webcam,no,Loading overlay and no dated camera frame.
+183/1-webcam,no,Forecasts in viewport and camera navigation without a verifiable current frame.
+183/0-meteostation,no,Camp information behind a loading overlay without a current measurement.
+183/1-meteostation,no,Station widget still displays a loading message.
+70/0-webcam,no,Explicitly offline and last image three days old.
+70/1-webcam,unknown,HTTP variant timed out during capture.
+70/0-meteostation,no,Page reports no current wind data and the short charts are empty.
+2/1-webcam,no,Location labels and background but no verifiable camera timestamp or playback.
+2/0-meteostation,unknown,Browser error before judgment.
+11/0-webcam,no,Javorový is a different launch and the page has an empty player with zero date.
+11/0-meteostation,no,Live measurements for several stations but none specifically identified as Dolní Morava or Slamník.
+34/0-webcam,yes,Dated Embergeralm ski area frame from 19 minutes before capture below a disabled panorama.
+34/0-meteostation,no,Weather iframe disabled on the fresh page.
+53/0-webcam,no,Panorama player reports no current photo.
+69/0-webcam,yes,Dated Wallbergkircherl frame at 10:50 for a 10:56 visit.
+69/0-meteostation,yes,Wallberg Hintermaureralm station shows data at 10:55 plus a measured series.
+71/0-webcam,no,Upper frame dated December 26 and lower frame from an earlier month.
+71/0-meteostation,yes,Rammelsberg HDGV launch panel updated 86 seconds earlier with measured wind history.
+77/0-webcam,no,Consent overlay and timelapse date without verified current playback or frame time.
+77/0-meteostation,yes,Żar BSP station shows recent measured wind and temperature.
+185/2-webcam,no,The current camera explicitly covers Marlens rather than Col de La Forclaz.
+197/1-webcam,no,Launch headings with empty camera embeds.
+197/0-meteostation,no,Forecast map without current named local observations.
+197/1-meteostation,yes,Puncho d’Agast station for Millau shows readings four minutes before capture.

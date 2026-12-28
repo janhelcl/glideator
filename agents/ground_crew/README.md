@@ -78,6 +78,14 @@ environment. Run discovery in an isolated account without unrelated credentials.
 See the [12-country discovery benchmark](outputs/eval-wide.md) for all 36 attempts,
 manual page reviews and commands to repeat the comparison with equal budgets.
 
+### End-to-end benchmark
+
+The [30-site pipeline report](outputs/eval-e2e.md) covers discovery, URL
+validation, launch identity, extraction, single-page freshness judgments
+and manual location checks. It includes commands for a checkpointed run
+without database writes. The ordinary discovery and extraction defaults
+are unchanged.
+
 ### Launch identity pilot
 
 ```bash
