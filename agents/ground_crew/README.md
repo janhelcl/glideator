@@ -2,6 +2,77 @@
 
 Utilities for ingesting and managing candidate retrieval and validation runs.
 
+## Supervised resource maintenance
+
+Use this path to stage changes for review. The snapshot command reads
+Glideator data. The worker writes only its own local state, evidence and
+optional event log. Neither command changes published resources.
+
+### 1. Export a trusted snapshot
+
+Run with the database configuration on the trusted host. Omit the site
+options to include the full catalog, including launches with no runs.
+
+```bash
+poetry run ground-crew resource-snapshot outputs/maintenance/sites.json --site 25 --site 46
+```
+
+Refresh the snapshot before each pass. It contains site metadata, takeoff
+and landing coordinates and the current resource URLs. The input is separate
+from the older site resources export, which can omit unsearched sites.
+
+### 2. Run a pass
+
+Use a dedicated Linux worker with headed Chromium, local vision Qwen and
+persistent local storage. Give it the snapshot and explicit model settings.
+The worker disables dotenv loading. Keep database credentials, other secrets
+and private files out of the worker. Browser Use can run model-generated
+Python. Before unattended operation, isolate the process and filesystem
+and enforce network egress controls including redirects, embedded content
+and private addresses. The search-domain allowlist and initial candidate
+URL check alone cannot provide this isolation.
+
+```bash
+poetry run ground-crew maintain outputs/maintenance/sites.json \
+  --state outputs/maintenance/state --events outputs/maintenance/events.jsonl
+```
+
+The default checks due links and queues work. To run at most one supervised
+search in the pass, add `--discover 1`. Reuse the same state directory.
+A file lock prevents concurrent workers in that directory. A partial
+snapshot only runs jobs for its own sites. The limit applies to searches,
+so start with a small snapshot to limit browser checks too.
+
+* A single live URL covers a feature for the audit. This checks liveness
+  only. Existing wrong-site links can still appear covered.
+* An empty URL list queues discovery immediately. A negative or a technical
+  failure is due again after two hours. All links must have two consecutive
+  due negatives before stale discovery. A technical failure interrupts that
+  sequence. A recovered link cancels pending discovery for the feature.
+* Searches run sequentially, earliest due first. Ties favor stale resources
+  and then stations. The search gets no saved URLs. The worker checks up
+  to three new results. Without a location match it can also verify one
+  page already saved for the other feature at the same site.
+* Failed searches retry after two hours, completed searches without a live
+  result after a day, and searches with live candidates after seven days.
+  These are pilot defaults. Changes to the saved URL set reset the search
+  delay. The worker exits after one pass and installs no scheduler.
+
+### 3. Review evidence
+
+The JSONL event file separates audit, queue and search records from browser
+logs. Each search ID identifies a directory under `state/searches/`.
+Read `report.json` and inspect the numbered screenshots and rendered page
+records. A review result means at least one candidate passed liveness.
+Check the resource label, timestamp and location before relying on it.
+A location of `other`, `unknown` or `review` needs particular scrutiny.
+A timeout or judge error is inconclusive. Keep these local artifacts private.
+
+The SQLite file stores observations, pending jobs and completed reports.
+After a crash, completed checks retain their due times. An interrupted search
+may run again and leave an incomplete evidence directory. No automated
+publication, deletion or cleanup is enabled.
+
 ## Browser Use 1.0 and model selection
 
 Run `poetry install` in `agents/ground_crew`. Use a local installation of Chrome or Chromium.

@@ -135,7 +135,11 @@ def assess(text, feature, attribution, spots, verdict):
 async def check_resource(url, feature, target, spots):
     """Run the binary judge first and reuse its evidence for the location checks."""
     judge = {"webcam": WebcamJudge, "meteostation": MeteostationJudge}[feature]()
-    page, image = await capture(url)
+    return await check_evidence(*await capture(url), judge, feature, target, spots)
+
+
+async def check_evidence(page, image, judge, feature, target, spots):
+    """Apply the same checks to captured evidence saved by a maintenance pass."""
     live = await judge.decide(page, image)
     if not live:
         return {"live": False}

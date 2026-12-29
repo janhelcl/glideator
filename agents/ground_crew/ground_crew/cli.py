@@ -2,9 +2,12 @@
 
 import asyncio
 import json
+import os
+from contextlib import nullcontext
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from time import monotonic
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
@@ -38,6 +41,52 @@ from .validation.io import (
 
 app = typer.Typer(help="Ground Crew - Manage extraction run data")
 console = Console()
+
+
+@app.command("resource-snapshot")
+def resource_snapshot(
+    output: Path, site: Optional[List[int]] = typer.Option(None, "--site", help="Repeat to limit sites."),
+):
+    """Export the catalog, spots and current links for a separate maintenance worker."""
+    from .maintenance import snapshot
+
+    sites = snapshot(get_engine(), site)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(sites, ensure_ascii=False, indent=2, allow_nan=False)
+    with NamedTemporaryFile("w", dir=output.parent, delete=False) as stream:
+        stream.write(data + "\n")
+    Path(stream.name).replace(output)
+    typer.echo(f"Exported {len(sites)} sites to {output}")
+
+
+@app.command("maintain")
+def maintain_resources(
+    snapshot: Path = typer.Argument(..., exists=True, dir_okay=False),
+    state: Path = typer.Option(..., "--state", file_okay=False),
+    events: Optional[Path] = typer.Option(None, "--events", help="Append machine-readable JSON lines."),
+    discover: int = typer.Option(0, "--discover", min=0, help="Maximum supervised searches this pass."),
+):
+    """Audit due links, queue gaps and optionally search for replacements locally."""
+    from .maintenance import maintain
+
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    if discover and any(os.environ.get(k) for k in ("DB_PASSWORD", "DATABASE_URL", "PGPASSWORD")):
+        raise typer.BadParameter("Run discovery in a separate worker without database credentials")
+
+    async def run():
+        sites = json.loads(snapshot.read_text())
+        if events:
+            if events.resolve() == snapshot.resolve():
+                raise typer.BadParameter("Choose a separate events file")
+            events.parent.mkdir(parents=True, exist_ok=True)
+        with events.open("a") if events else nullcontext() as stream:
+            async for record in maintain(sites, state, discover):
+                line = json.dumps(record, ensure_ascii=False)
+                typer.echo(line)
+                if stream:
+                    print(line, file=stream, flush=True)
+
+    asyncio.run(run())
 
 
 @app.command("check-launch")
