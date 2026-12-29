@@ -1,0 +1,37 @@
+site_id,strategy,completed,error,review,wall_s,steps,tokens,known_hosts,reference_hosts,exact_urls,returned,useful_hosts,useful_new_hosts,unknown,urls
+3,control,True,,True,156.01,10,110266,2,2,2,4,4,2,0,http://www.dandyshop.net/ https://fly4you.cz/ https://www.jakovitr.cz/tandemove-lety/letove-tereny/22-kozakov.html https://www.pgbaraka.cz/tereny/kozakov/
+3,compact,True,,True,113.8,11,84813,2,2,2,2,2,0,0,http://www.dandyshop.net/ https://www.pgbaraka.cz/tereny/kozakov/
+3,ready,True,,True,90.63,9,70588,2,2,2,3,3,1,0,http://www.dandyshop.net/ https://fly4you.cz/ https://www.pgbaraka.cz/tereny/kozakov/
+25,control,True,,True,72.62,9,73314,2,7,0,2,1,0,0,https://www.paraglidingcenter.sk/sk/letove-tereny https://www.parksnow.sk/en/winter/activities-winter/Paragliding/
+25,ready,True,,True,124.82,8,78747,2,7,0,2,2,0,0,https://www.paraglidingcenter.sk/sk/letove-tereny https://www.parksnow.sk/sk/lanovka-nova-hola/
+25,compact,True,,True,91.45,11,80204,1,7,0,1,1,0,0,https://www.paraglidingcenter.sk/sk/letove-tereny
+76,compact,True,,False,83.59,10,75395,1,4,1,2,1,0,0,https://beskid-paralotnie.pl/ https://bsp.beskidy.pl/skrzyczne/
+76,control,True,,True,137.59,10,106898,2,4,2,3,2,1,0,https://bsp.beskidy.pl/skrzyczne/ https://ekstremalnebeskidy.pl/ https://psp.org.pl/skrzyczne/
+76,ready,True,,True,117.34,10,78691,2,4,2,2,1,0,0,https://bsp.beskidy.pl/skrzyczne/ https://psp.org.pl/skrzyczne/
+40,compact,False,,False,73.11,10,60150,0,2,0,0,0,0,0,
+40,ready,True,,True,119.32,8,84585,2,2,0,2,2,0,0,https://www.gerlitzen.com/de/paragleiten https://www.gerlitzenparagliding.com/de/pilot-info
+40,control,True,,True,117.37,8,69417,2,2,0,2,2,0,0,https://www.gerlitzen.com/de/paragleiten https://www.gerlitzenparagliding.com/de/pilot-info
+85,ready,True,,True,114.6,7,55693,1,4,0,1,1,0,0,https://deltaclub-interlaken.ch/startplatz-amisbuehl/
+85,control,True,,True,94.24,6,41068,1,4,0,1,1,0,0,https://deltaclub-interlaken.ch/startplatz-amisbuehl/
+85,compact,True,,True,93.77,10,67354,1,4,0,1,1,0,0,https://deltaclub-interlaken.ch/startplatz-amisbuehl/
+135,ready,False,,False,111.49,10,69490,0,3,0,0,0,0,0,
+135,compact,False,,False,131.46,11,83543,0,3,0,0,0,0,0,
+135,control,True,,True,117.15,8,67076,1,3,1,2,2,1,0,https://scuolaparapendioadventure.it/dovevoliamo/ https://www.medunoinvolo.it/it/c/869321/il-monte-valinis
+183,control,True,,True,129.97,8,87242,2,3,1,2,2,0,0,https://parklijak.com/sl/padalstvo/ https://www.polet-ng.si/o-drustvu.html
+183,compact,True,,True,81.91,10,79660,2,3,1,2,2,0,0,https://parklijak.com/sl/padalstvo/ https://www.polet-ng.si/o-drustvu.html
+183,ready,True,,True,120.14,9,74328,2,3,1,2,2,0,0,https://parklijak.com/sl/padalstvo/ https://www.polet-ng.si/o-drustvu.html
+207,control,False,,False,121.69,9,46154,0,2,0,0,0,0,0,
+207,ready,False,,False,128.34,9,57959,0,2,0,0,0,0,0,
+207,compact,False,,False,72.16,11,63895,0,2,0,0,0,0,0,
+225,compact,True,,False,121.26,10,78373,2,8,1,2,2,0,0,https://www.parapentecastejondesos.es/ https://www.volarencastejon.com/servicios/
+225,control,True,,True,154.66,10,96750,2,8,2,2,2,0,0,https://www.parapentecastejondesos.es/ https://www.volarencastejon.com/
+225,ready,True,,True,123.5,10,73740,2,8,1,2,2,0,0,https://www.valledebenasque.es/ https://www.volarencastejon.com/servicios/
+240,compact,True,,True,87.16,9,62096,1,3,0,1,0,0,0,https://clubevertical.org/en/azinha/
+240,ready,True,,True,83.67,6,44391,2,3,0,2,2,0,0,https://clubevertical.org/en/flying-area/ https://www.cm-celoricodabeira.pt/festival-de-parapente-linhares-da-beira-10-a-14-de-junho/
+240,control,True,,True,64.26,8,51316,1,3,0,1,0,0,0,https://clubevertical.org/en/azinha/
+244,ready,False,,False,121.44,10,72466,0,3,0,0,0,0,0,
+244,control,True,,True,119.66,9,68938,2,3,2,2,1,0,0,https://mpctandem.hu/csobanc https://www.tandemfly.hu/
+244,compact,False,,False,81.31,11,64870,0,3,0,0,0,0,0,
+70,ready,True,,True,129.51,6,54524,1,3,0,2,2,1,0,https://www.flugschule-hochries.de/ueber-uns/unser-fluggebiet/ https://www.gsc-hochries.de/
+70,compact,False,,False,113.73,10,64164,0,3,0,0,0,0,0,
+70,control,True,,True,128.96,7,51084,1,3,0,3,3,2,0,https://www.flugschule-hochries.de/ueber-uns/unser-fluggebiet/ https://www.gleitzeit-tandemfliegen.de/gebiete/tandemflug-hochries https://www.gsc-hochries.de/fluggebiet/

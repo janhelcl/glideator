@@ -1,0 +1,15 @@
+batch,key,url,captured,capture_seconds,error,station_expected,station_actual,station_seconds,webcam_expected,webcam_actual,webcam_seconds
+holdout,0,https://www.javorovy.cz/cs/webkamery-javorovy,,,Error,,,,,,
+holdout,1,https://www.parksnow.sk/sk/webkamery/,2026-12-27T21:10+01:00,6.5,,False,False,3.85,False,False,5.26
+holdout,2,https://aletschbahnen.roundshot.com/kuehboden/#/,2026-12-27T21:10+01:00,6.1,,,,,True,True,8.06
+holdout,3,https://spbw.pl/kamery,2026-12-27T21:10+01:00,4.48,,False,False,3.4,True,True,6.99
+holdout,4,https://stazioni.soluzionimeteo.it/tures/index.php,2026-12-27T21:10+01:00,5.4,,False,False,8.32,False,False,12.36
+holdout,5,https://www.openwindmap.org/PP496,2026-12-27T21:10+01:00,6.3,,False,False,2.84,False,False,5.63
+holdout,6,"https://meteo-parapente.com/#/43.9786,6.48,13",2026-12-27T21:10+01:00,6.08,,False,False,5.11,False,False,4.56
+holdout,7,https://www.wunderground.com/dashboard/pws/ICASTILL171,2026-12-27T21:10+01:00,14.07,,False,False,4.5,False,False,4.89
+holdout,8,https://grandsespaces.com/ecole-parapente-annecy/webcams-planfait/,2026-12-27T21:11+01:00,9.66,,,,,True,True,12.88
+repeat,0,https://grandsespaces.com/ecole-parapente-annecy/webcams-planfait/,2026-12-27T21:11+01:00,8.76,,,,,True,True,9.38
+repeat,1,https://www.parksnow.sk/sk/webkamery/,2026-12-27T21:11+01:00,29.09,,,,,False,False,6.06
+repeat,2,https://www.pgcernahora.cz/podrobne-informace-o-pocasi/,,,RuntimeError,,,,,,
+repeat,3,https://www.awekas.at/de/instrument.php?id=13214,2026-12-27T21:11+01:00,7.56,,True,True,4.17,,,
+repeat,4,https://www.javorovy.cz/cs/webkamery-javorovy,,,Error,,,,,,

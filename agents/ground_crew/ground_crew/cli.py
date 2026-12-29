@@ -2,9 +2,14 @@
 
 import asyncio
 import json
+import os
+from contextlib import nullcontext
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from time import monotonic
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 import typer
@@ -12,7 +17,11 @@ from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from .agent_runner import CandidateRetrievalAgent, WebcamExtractorAgent, MeteostationExtractorAgent
+from .agent_runner.geography import check_resource
+from .agent_runner.identity import LaunchJudge
+from .agent_runner.judges import MeteostationJudge, WebcamJudge
 from .db import get_engine
+from .discovery import Discovery, require_results
 from .extraction_io import (
     fetch_candidates_for_feature_extraction,
     record_meteostation_extraction,
@@ -20,7 +29,7 @@ from .extraction_io import (
 )
 from .io import load_extraction_run
 from .site_resources_query import fetch_all_site_resources, fetch_site_resources
-from .sites import format_site_details, get_sites
+from .sites import format_site_details, get_sites, load_spots
 from .validation import BrowserValidator, ValidationResult, ValidationStatus
 from .validation.io import (
     create_validation_run,
@@ -32,6 +41,117 @@ from .validation.io import (
 
 app = typer.Typer(help="Ground Crew - Manage extraction run data")
 console = Console()
+
+
+@app.command("resource-snapshot")
+def resource_snapshot(
+    output: Path, site: Optional[List[int]] = typer.Option(None, "--site", help="Repeat to limit sites."),
+    resources: Optional[Path] = typer.Option(None, "--resources", exists=True, dir_okay=False),
+):
+    """Export the catalog, spots and current links for a separate maintenance worker."""
+    from .maintenance import snapshot
+
+    from .release import resources as read_resources
+
+    if resources and resources.resolve() == output.resolve():
+        raise typer.BadParameter("Keep the backend export separate from the snapshot")
+    sites = snapshot(get_engine(), site, published=read_resources(resources) if resources else None)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(sites, ensure_ascii=False, indent=2, allow_nan=False)
+    with NamedTemporaryFile("w", dir=output.parent, delete=False) as stream:
+        stream.write(data + "\n")
+    Path(stream.name).replace(output)
+    typer.echo(f"Exported {len(sites)} sites to {output}")
+
+
+@app.command("maintain")
+def maintain_resources(
+    snapshot: Path = typer.Argument(..., exists=True, dir_okay=False),
+    state: Path = typer.Option(..., "--state", file_okay=False),
+    events: Optional[Path] = typer.Option(None, "--events", help="Append machine-readable JSON lines."),
+    isolated: bool = typer.Option(False, "--isolated", help="Run each browser action in disposable Docker."),
+    discover: int = typer.Option(0, "--discover", min=0, help="Maximum supervised searches this pass."),
+):
+    """Audit due links, queue gaps and optionally search for replacements locally."""
+    from .maintenance import maintain
+
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    if discover and any(os.environ.get(k) for k in ("DB_PASSWORD", "DATABASE_URL", "PGPASSWORD")):
+        raise typer.BadParameter("Run discovery in a separate worker without database credentials")
+
+    async def run():
+        sites = json.loads(snapshot.read_text())
+        if events:
+            if events.resolve() == snapshot.resolve():
+                raise typer.BadParameter("Choose a separate events file")
+            events.parent.mkdir(parents=True, exist_ok=True)
+        with events.open("a") if events else nullcontext() as stream:
+            async for record in maintain(sites, state, discover, isolated=isolated):
+                line = json.dumps(record, ensure_ascii=False)
+                typer.echo(line)
+                if stream:
+                    print(line, file=stream, flush=True)
+
+    asyncio.run(run())
+
+
+@app.command("review-resources")
+def review_resources(state: Path = typer.Option(..., "--state", exists=True, file_okay=False)):
+    """Print an unsigned review list of live candidates from open jobs."""
+    from .release import review_list
+
+    typer.echo(json.dumps(list(review_list(state)), ensure_ascii=False, indent=2))
+
+
+@app.command("stage-resources")
+def stage_resources(
+    base: Path, approvals: Path, output: Path,
+    state: Path = typer.Option(..., "--state", exists=True, file_okay=False),
+):
+    """Build a new backend export with only the explicitly reviewed changes."""
+    from .release import stage
+
+    try:
+        count = asyncio.run(stage(state, base, approvals, output))
+    except (ValueError, KeyError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(f"Staged {count} changes in {output}")
+
+
+@app.command("check-launch")
+def check_launch(
+    url: str, name: str, country: str,
+    alias: Optional[List[str]] = typer.Option(None, "--alias", help="Verified alternate launch name. Repeatable."),
+):
+    """Check one page for the requested launch. Print match, other or unknown."""
+    verdict = asyncio.run(LaunchJudge().run(url, name=name, country=country, aliases=alias or []))
+    typer.echo(verdict)
+
+
+@app.command("check-resource")
+def inspect_resource(site_id: int, feature: str, url: str):
+    """Check one link for liveness and site association. Print experimental evidence as JSON."""
+    if feature not in ("webcam", "meteostation"):
+        raise typer.BadParameter("Choose webcam or meteostation")
+    engine = get_engine()
+    selected = get_sites(engine, site_id=site_id)
+    if selected.empty:
+        raise typer.BadParameter(f"Unknown site {site_id}")
+    target = selected.iloc[0][["name", "country", "aliases"]].to_dict()
+    spots = load_spots(engine, {site_id})[site_id]
+    result = asyncio.run(check_resource(url, feature, target, spots))
+    typer.echo(json.dumps(result, ensure_ascii=False))
+
+
+@app.command("judge")
+def judge(feature: str, url: str):
+    """Check only the supplied page for a live webcam or meteostation."""
+    judges = {"meteostation": MeteostationJudge, "webcam": WebcamJudge}
+    if feature not in judges:
+        raise typer.BadParameter("Choose webcam or meteostation")
+    verdict = asyncio.run(judges[feature]().run(url))
+    typer.echo("yes" if verdict else "no")
+
 
 CANDIDATE_EVIDENCE_FIELDS = [
     ("takeoff_landing_areas", "Evidence: takeoff/landing areas"),
@@ -155,6 +275,10 @@ def load_jsonl(
         loaded_count = 0
         for line in lines:
             data = json.loads(line)
+            result = data.get("result")
+            if not result or result.get("is_successful") is False or result.get("structured_output") is None:
+                progress.update(task, advance=1, description="Skipped failed run")
+                continue
             run_id = load_extraction_run(data, engine)
             loaded_count += 1
             progress.update(task, advance=1, description=f"Loaded run {run_id}")
@@ -223,8 +347,15 @@ async def _run_candidate_retrieval_for_sites(
     output_path: Path,
     site_rows,
     engine,
+    model: Optional[str] = None,
+    shortlist_model: Optional[str] = None,
+    engines: Optional[List[str]] = None,
+    trace_dir: Optional[Path] = None,
 ):
     """Run the CandidateRetrievalAgent for the provided site rows."""
+    retrieval_agent = CandidateRetrievalAgent(model=model, shortlist_model=shortlist_model, engines=engines)
+    if trace_dir:
+        trace_dir.mkdir(parents=True, exist_ok=True)
     total_sites = len(site_rows)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -239,20 +370,29 @@ async def _run_candidate_retrieval_for_sites(
 
             console.rule(f"[bold]Site {idx}/{total_sites}: {site_name} ({country})[/bold]")
             try:
-                site_details = format_site_details(site_name, country, engine)
-                retrieval_agent = CandidateRetrievalAgent()
-                retrieval_agent.set_task(site_details)
+                saved = getattr(row, "search", None)
+                site_details = row.details if saved is not None else format_site_details(site_name, country, engine)
+                retrieval_agent.set_task(
+                    site_details, name=site_name, country=country, aliases=getattr(row, "aliases", None)
+                )
 
                 console.print(f"[italic]Running agent for site_id={site_id}...[/italic]")
-                start_time = datetime.utcnow()
-                result = await retrieval_agent.run()
-                duration = (datetime.utcnow() - start_time).total_seconds()
+                start_time = monotonic()
+                try:
+                    result = await retrieval_agent.run(search=saved)
+                finally:
+                    if trace_dir:
+                        trace = {"site_id": site_id, "name": site_name, "country": country, **retrieval_agent.trace}
+                        (trace_dir / f"{site_id}.json").write_text(
+                            json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8"
+                        )
+                duration = monotonic() - start_time
 
                 record = {
                     "site_id": site_id,
                     "site_name": site_name,
                     "country": country,
-                    "extracted_at": datetime.utcnow().isoformat(),
+                    "extracted_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
                     "duration_seconds": duration,
                     "result": result,
                     "agent": "BUAgent",
@@ -265,10 +405,11 @@ async def _run_candidate_retrieval_for_sites(
                     success_count += 1
                     structured_output = result.get("structured_output") or {}
                     candidates = len(structured_output.get("candidate_websites", []))
-                    usage_stats = result.get("usage_stats") or {}
+                    cost = result["usage_stats"]["total_cost"]
+                    price = f"${cost:.4f}" if cost is not None else "unknown"
                     console.print(
                         f"[green]✓ Success. {candidates} candidate(s). "
-                        f"Cost ${usage_stats.get('total_cost', 0):.4f}[/green]"
+                        f"Cost {price}[/green]"
                     )
                 else:
                     console.print("[yellow]Agent finished but marked as unsuccessful.[/yellow]")
@@ -279,7 +420,7 @@ async def _run_candidate_retrieval_for_sites(
                     "site_id": site_id,
                     "site_name": site_name,
                     "country": country,
-                    "extracted_at": datetime.utcnow().isoformat(),
+                    "extracted_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
                     "error": str(exc),
                     "result": None,
                     "agent": "BUAgent",
@@ -552,12 +693,14 @@ async def _run_feature_extraction(
     candidates,
     engine,
     output_path: Optional[Path],
+    model: Optional[str] = None,
 ):
     """Run WebcamExtractorAgent or MeteostationExtractorAgent on a list of candidates."""
     agent_cls = WebcamExtractorAgent if feature == "webcam" else MeteostationExtractorAgent
     record_fn = record_webcam_extraction if feature == "webcam" else record_meteostation_extraction
     url_field = "webcam_url" if feature == "webcam" else "meteostation_url"
 
+    agent = agent_cls(model=model)
     total = len(candidates)
     output_handle = None
     if output_path:
@@ -572,13 +715,15 @@ async def _run_feature_extraction(
             console.rule(f"[bold]{feature.title()} {idx}/{total}: {label} (candidate_id={cid})[/bold]")
 
             try:
-                agent = agent_cls()
                 agent.set_task(candidate["url"])
-                start_time = datetime.utcnow()
+                start_time = monotonic()
                 result = await agent.run()
-                duration = (datetime.utcnow() - start_time).total_seconds()
+                duration = monotonic() - start_time
 
-                structured = result.get("structured_output") or {}
+                if not result["is_successful"] or result["structured_output"] is None:
+                    console.print(f"[yellow]Extraction failed for {cid}. Skipping.[/yellow]")
+                    continue
+                structured = result["structured_output"]
                 usage = result.get("usage_stats") or {}
                 model_name = None
                 if usage.get("by_model"):
@@ -625,13 +770,6 @@ async def _run_feature_extraction(
 
             except Exception as exc:
                 console.print(f"[red]Error on candidate {cid}: {exc}[/red]")
-                record_fn(
-                    engine,
-                    candidate_id=cid,
-                    found=False,
-                    **{url_field: None},
-                    agent="BUAgent",
-                )
     finally:
         if output_handle:
             output_handle.close()
@@ -642,8 +780,14 @@ async def _run_feature_extraction(
     )
 
 
+MODEL_OPTION = typer.Option(
+    None, "--model", help="qwen, google:MODEL, openai:MODEL or browser-use:MODEL. Defaults to GROUND_CREW_MODEL.",
+)
+
+
 @app.command("webcam-run")
 def webcam_run(
+    model: Optional[str] = MODEL_OPTION,
     candidate_ids: Optional[List[int]] = typer.Option(
         None, "--candidate-id", "-c",
         help="Specific candidate IDs (repeat for multiple).",
@@ -658,6 +802,10 @@ def webcam_run(
     ),
     only_unextracted: bool = typer.Option(
         True, help="Skip candidates that already have a webcam extraction.",
+    ),
+    include_unflagged: bool = typer.Option(
+        False, "--include-unflagged",
+        help="Also inspect candidates without discovery evidence, after flagged candidates.",
     ),
     include_unvalidated: bool = typer.Option(
         False, "--include-unvalidated",
@@ -678,6 +826,7 @@ def webcam_run(
         limit=limit,
         only_unextracted=only_unextracted,
         only_validated_ok=not include_unvalidated,
+        include_unflagged=include_unflagged,
     )
 
     if not candidates:
@@ -685,11 +834,12 @@ def webcam_run(
         raise typer.Exit()
 
     console.print(f"[cyan]Found {len(candidates)} candidate(s) for webcam extraction.[/cyan]")
-    asyncio.run(_run_feature_extraction("webcam", candidates, engine, output))
+    asyncio.run(_run_feature_extraction("webcam", candidates, engine, output, model=model))
 
 
 @app.command("meteostation-run")
 def meteostation_run(
+    model: Optional[str] = MODEL_OPTION,
     candidate_ids: Optional[List[int]] = typer.Option(
         None, "--candidate-id", "-c",
         help="Specific candidate IDs (repeat for multiple).",
@@ -704,6 +854,10 @@ def meteostation_run(
     ),
     only_unextracted: bool = typer.Option(
         True, help="Skip candidates that already have a meteostation extraction.",
+    ),
+    include_unflagged: bool = typer.Option(
+        False, "--include-unflagged",
+        help="Also inspect candidates without discovery evidence, after flagged candidates.",
     ),
     include_unvalidated: bool = typer.Option(
         False, "--include-unvalidated",
@@ -724,6 +878,7 @@ def meteostation_run(
         limit=limit,
         only_unextracted=only_unextracted,
         only_validated_ok=not include_unvalidated,
+        include_unflagged=include_unflagged,
     )
 
     if not candidates:
@@ -731,7 +886,7 @@ def meteostation_run(
         raise typer.Exit()
 
     console.print(f"[cyan]Found {len(candidates)} candidate(s) for meteostation extraction.[/cyan]")
-    asyncio.run(_run_feature_extraction("meteostation", candidates, engine, output))
+    asyncio.run(_run_feature_extraction("meteostation", candidates, engine, output, model=model))
 
 
 @app.command("export-resources")
@@ -773,8 +928,101 @@ def export_resources(
     console.print(f"[green]Wrote {len(payload)} site record(s) to {output}[/green]")
 
 
+def _filter_sites(sites_df, countries, site_ids, limit):
+    if countries:
+        sites_df = sites_df[sites_df["country"].isin([c.upper() for c in countries])]
+
+    if site_ids:
+        site_set = set(site_ids)
+        sites_df = sites_df[sites_df["site_id"].isin(site_set)]
+
+    if limit is not None:
+        sites_df = sites_df.head(limit)
+
+    if sites_df.empty:
+        console.print("[yellow]No sites match the given filters.[/yellow]")
+        raise typer.Exit(1)
+
+    return list(sites_df.itertuples(index=False))
+
+
+async def _save_search(rows, engine, engines, output):
+    discovery = Discovery(engines)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        for row in rows:
+            case = {"name": row.name, "country": row.country, "aliases": list(row.aliases or [])}
+            details = format_site_details(row.name, row.country, engine)
+            data = await discovery.discover(case)
+            require_results(data)
+            record = {"site_id": int(row.site_id), **case, "details": details, "search": data}
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+            stream.flush()
+            console.print(f"Saved {len(data['hits'])} hosts for {row.name}")
+
+
+@app.command("candidate-search")
+def candidate_search(
+    output: Path = typer.Option(..., "--output", "-o", help="New search JSONL file."),
+    engines: Optional[List[str]] = typer.Option(
+        None, "--engine", help="Default jina-pair, two paid queries per site."
+    ),
+    countries: Optional[List[str]] = typer.Option(None, "--country"),
+    site_ids: Optional[List[int]] = typer.Option(None, "--site-id", "-s"),
+    limit: Optional[int] = typer.Option(None, "--limit", "-l", min=1),
+):
+    """Save ranked search results and site details without invoking models."""
+    if output.exists():
+        raise typer.BadParameter("Choose a new file to preserve saved searches.")
+    engine = get_engine()
+    rows = _filter_sites(get_sites(engine), countries, site_ids, limit)
+    asyncio.run(_save_search(rows, engine, engines, output))
+
+
+def _read_search(path, countries, site_ids, limit):
+    rows = []
+    seen = set()
+    allowed = {c.upper() for c in countries or []}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        row = SimpleNamespace(**json.loads(line))
+        if (allowed and row.country not in allowed) or (site_ids and row.site_id not in site_ids):
+            continue
+        if row.site_id in seen:
+            raise typer.BadParameter(f"Duplicate saved site {row.site_id}")
+        if not isinstance(row.search, dict) or not isinstance(row.search.get("hits"), list):
+            raise typer.BadParameter(f"Invalid saved search for site {row.site_id}")
+        require_results(row.search)
+        seen.add(row.site_id)
+        rows.append(row)
+    if not rows or set(site_ids or []) - seen:
+        raise typer.BadParameter("Missing requested sites in saved search.")
+    return rows[:limit]
+
+
 @app.command("candidate-run")
 def candidate_run(
+    from_search: Optional[Path] = typer.Option(
+        None,
+        "--from-search",
+        exists=True,
+        dir_okay=False,
+        help="Reuse candidate-search JSONL without new searches.",
+    ),
+    shortlist_model: Optional[str] = typer.Option(
+        None, "--shortlist-model", help="Shortlist provider (default qwen)."
+    ),
+    engines: Optional[List[str]] = typer.Option(
+        None,
+        "--engine",
+        help="Defaults to browser (integrated search with Qwen). Repeat to select google, bing, duckduckgo, seznam, jina (one paid query) or jina-pair (two paid queries).",
+    ),
+    countries: Optional[List[str]] = typer.Option(
+        None, "--country", help="Filter by country code (repeatable)."
+    ),
+    trace_dir: Optional[Path] = typer.Option(
+        None, "--trace-dir", help="Write search results and ranks separately per site."
+    ),
+    model: Optional[str] = MODEL_OPTION,
     output: Path = typer.Option(
         Path("outputs/candidate_retrieval_results.jsonl"),
         "--output",
@@ -791,28 +1039,33 @@ def candidate_run(
         None,
         "--limit",
         "-l",
+        min=1,
         help="Limit the number of sites to process after applying filters.",
     ),
 ):
     """Run the CandidateRetrievalAgent via the CLI."""
-    engine = get_engine()
-    sites_df = get_sites(engine)
-
-    if site_ids:
-        site_set = set(site_ids)
-        sites_df = sites_df[sites_df["site_id"].isin(site_set)]
-
-    if limit is not None:
-        sites_df = sites_df.head(limit)
-
-    if sites_df.empty:
-        console.print("[yellow]No sites match the given filters.[/yellow]")
-        raise typer.Exit(1)
+    if from_search is None and not engines:
+        engines = ["browser"]
+    if engines and "browser" in engines:
+        if len(engines) != 1 or shortlist_model:
+            raise typer.BadParameter("Use --engine browser alone without a shortlist model.")
+    if from_search is not None:
+        if engines or from_search.resolve() == output.resolve():
+            raise typer.BadParameter("Use a separate output and omit --engine for replay.")
+        engine = None
+        rows = _read_search(from_search, countries, site_ids, limit)
+    else:
+        engine = get_engine()
+        rows = _filter_sites(get_sites(engine), countries, site_ids, limit)
 
     asyncio.run(
         _run_candidate_retrieval_for_sites(
             output_path=output,
-            site_rows=list(sites_df.itertuples(index=False)),
+            site_rows=rows,
+            shortlist_model=shortlist_model,
+            engines=engines or None,
+            trace_dir=trace_dir,
+            model=model,
             engine=engine,
         )
     )

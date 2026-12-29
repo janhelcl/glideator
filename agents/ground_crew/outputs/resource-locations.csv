@@ -1,0 +1,43 @@
+run,capture,group,target,verdict,seconds
+e2e30,11/0-meteostation-judge,original,Dolní Morava,other,12.15
+e2e30,11/0-meteostation-judge,control,Kozákov,other,10.79
+e2e30,135/1-meteostation-retry,original,Meduno,match,10.44
+e2e30,135/1-meteostation-retry,control,Bassano,other,12.22
+e2e30,185/2-webcam-judge,original,Col de La Forclaz,other,10.29
+e2e30,185/2-webcam-judge,control,Millau,other,9.36
+e2e30,197/1-meteostation-judge,original,Millau,match,10.78
+e2e30,197/1-meteostation-judge,control,Gréolières,other,10.24
+e2e30,3/3-meteostation-judge,original,Kozákov,match,10.07
+e2e30,3/3-meteostation-judge,menu0,Raná,other,10.43
+e2e30,3/3-meteostation-judge,menu1,Ještěd,other,10.94
+e2e30,3/3-meteostation-judge,menu2,Krupka,other,9.93
+e2e30,3/3-meteostation-judge,menu3,Černá Hora,other,10.41
+e2e30,3/3-meteostation-judge,control,Javorový,other,9.59
+e2e30,3/3-webcam-judge,original,Kozákov,match,10.0
+e2e30,3/3-webcam-judge,control,Javorový,other,9.62
+e2e30,34/0-webcam-judge,original,Emberger Alm,match,9.32
+e2e30,34/0-webcam-judge,control,Kössen,other,9.64
+e2e30,40/0-webcam-judge,original,Gerlitzen,match,10.22
+e2e30,40/0-webcam-judge,control,Emberger Alm,other,9.29
+e2e30,69/0-meteostation-judge,original,Wallberg,match,18.53
+e2e30,69/0-meteostation-judge,control,Rammelsberg,other,9.67
+e2e30,69/0-webcam-judge,original,Wallberg,match,11.75
+e2e30,69/0-webcam-judge,menu0,Frauenau,other,11.28
+e2e30,69/0-webcam-judge,control,Rammelsberg,other,12.1
+e2e30,70/0-meteostation-retry,original,Hochries,match,9.81
+e2e30,70/0-meteostation-retry,control,Wallberg,other,9.93
+e2e30,70/0-webcam-retry,original,Hochries,match,13.52
+e2e30,70/0-webcam-retry,menu0,Samerberg,other,10.08
+e2e30,70/0-webcam-retry,menu1,Kampenwand,other,10.62
+e2e30,70/0-webcam-retry,menu2,Schleching,other,11.11
+e2e30,70/0-webcam-retry,control,Wallberg,other,10.48
+e2e30,71/0-meteostation-judge,original,Rammelsberg,match,11.18
+e2e30,71/0-meteostation-judge,control,Hochries,other,10.81
+e2e30,71/0-webcam-retry,original,Rammelsberg,match,11.42
+e2e30,71/0-webcam-retry,control,Hochries,other,10.39
+e2e30,76/0-meteostation-judge,original,Skrzyczne,match,11.8
+e2e30,76/0-meteostation-judge,control,Żar,other,10.05
+e2e30,77/0-meteostation-judge,original,Żar,match,11.79
+e2e30,77/0-meteostation-judge,control,Skrzyczne,other,10.69
+recovery,71/1-webcam-judge,original,Rammelsberg,match,11.99
+recovery,71/1-webcam-judge,control,Hochries,other,10.62

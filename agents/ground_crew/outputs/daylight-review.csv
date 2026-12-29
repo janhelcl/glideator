@@ -1,0 +1,44 @@
+period,site_id,captured,expected,relevant,evidence
+night,46,2026-12-28T21:37+01:00,yes,yes,Radsberg club webcam timestamp 21:30.
+night,116,2026-12-28T21:38+01:00,yes,no,Epagny Gruyères image 21:33 without Grandvillard identification.
+night,218,2026-12-28T21:39+01:00,no,na,Windy map without an active camera.
+night,137,2026-12-28T21:39+01:00,no,na,Flying guide with banner photo only.
+night,81,2026-12-28T21:41+01:00,no,na,Scenic background and weather widget without a dated camera.
+night,28,2026-12-28T21:41+01:00,no,na,Blank content with consent overlay.
+night,54,2026-12-28T21:42+01:00,no,na,Resort banner without a current camera frame.
+night,93,2026-12-28T21:42+01:00,unknown,yes,Fanas Sassauna clock appears ahead of capture and minute digits are unclear.
+night,201,2026-12-28T21:43+01:00,no,na,Club imagery and weather widget without camera timestamp.
+night,151,2026-12-28T21:43+01:00,no,na,Recent wind readings but camera data off or too old.
+night,51,2026-12-28T21:43+01:00,no,na,Gray panorama player with time but no visible image.
+night,121,2026-12-28T21:44+01:00,no,na,Empty content behind consent prompt.
+night,156,2026-12-28T21:44+01:00,yes,yes,Sigillo landing image at 21:43 beside stale August frame.
+night,95,2026-12-28T21:45+01:00,no,na,Camera thumbnails with no verifiable times.
+night,211,2026-12-28T21:45+01:00,no,na,Weather map and timeline without a frame.
+night,165,2026-12-28T21:46+01:00,no,na,Two thumbnails without verifiable freshness.
+night,100,2026-12-28T21:46+01:00,yes,no,Horgen camera marked 21:44 without evidence of a Balderen view.
+night,203,2026-12-28T21:47+01:00,no,na,Black player without a timestamp.
+night,171,2026-12-28T21:47+01:00,no,na,Empty camera slots and weather data.
+night,87,2026-12-28T21:47+01:00,no,na,Lucerne city header and missing camera.
+night,193,2026-12-28T21:47+01:00,no,na,Hut page without current frame.
+night,96,2026-12-28T21:48+01:00,no,na,Möntschele image from 16:50 at 21:48.
+day,46,2026-12-29T10:00+01:00,yes,yes,Foggy Radsberg club image stamped 10:00:01.
+day,116,2026-12-29T10:01+01:00,yes,no,Epagny Gruyères airfield at 09:58 without a Grandvillard label.
+day,218,2026-12-29T10:02+01:00,no,na,Weather map and consent prompt.
+day,137,2026-12-29T10:02+01:00,no,na,Flying guide with the same aerial banner.
+day,81,2026-12-29T10:03+01:00,no,na,Map and background photo without a dated camera frame.
+day,28,2026-12-29T10:03+01:00,no,na,Blank content with consent overlay.
+day,54,2026-12-29T10:03+01:00,no,na,Resort banner behind consent prompt.
+day,93,2026-12-29T10:03+01:00,unknown,yes,Snowy Fanas image but minute digits are unclear and clock appears ahead.
+day,201,2026-12-29T10:04+01:00,no,na,Club page with weather widget and undated images.
+day,151,2026-12-29T10:04+01:00,no,na,Wind panels and disabled embeds without a current camera.
+day,51,2026-12-29T10:04+01:00,no,na,Panorama loading screen with no visible frame.
+day,121,2026-12-29T10:05+01:00,no,na,Empty content around fullscreen control.
+day,156,2026-12-29T10:06+01:00,yes,yes,Sigillo landing camera at 09:58 beside stale August image.
+day,95,2026-12-29T10:07+01:00,no,na,Camera slots obscured by consent dialog without times.
+day,211,2026-12-29T10:07+01:00,no,na,Weather map without a visible camera.
+day,165,2026-12-29T10:07+01:00,no,na,Changed thumbnails but no timestamp in this capture.
+day,100,2026-12-29T10:08+01:00,yes,no,Horgen camera stamped 10:06 with no evidence of a Balderen view.
+day,203,2026-12-29T10:08+01:00,no,na,Black player without a timestamp.
+day,171,2026-12-29T10:09+01:00,no,na,Current weather readings without an image.
+day,87,2026-12-29T10:09+01:00,no,na,Consent overlay and city header without a live image.
+day,193,2026-12-29T10:09+01:00,no,na,Hut page without a current frame.

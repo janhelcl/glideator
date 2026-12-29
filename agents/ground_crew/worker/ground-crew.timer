@@ -1,0 +1,9 @@
+[Unit]
+Description=Check Ground Crew links and search for missing coverage
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,31 @@
+site_id,name,country,discovered,candidates,valid,matched,discovery_s,total_s,webcam_saved,webcam_accepted,webcam_confirmed,meteostation_saved,meteostation_accepted,meteostation_confirmed
+3,Kozákov,CZ,True,4,4,4,156.01,475.3,0,https://www.camtape.com/report.php?id=209&r=2137832864&media=-1,https://www.camtape.com/report.php?id=209&r=2137832864&media=-1,1,https://pgsonda.cz/kozakov/,https://pgsonda.cz/kozakov/
+25,Donovaly,SK,True,2,2,2,72.62,402.83,1,,,0,,
+76,Skrzyczne,PL,True,3,3,3,137.59,454.35,0,,,3,http://skrzyczne.pogoda.cc/,http://skrzyczne.pogoda.cc/
+40,Gerlitzen,AT,True,2,2,2,117.37,505.66,0,http://gerlitzen.it-wms.com/,http://gerlitzen.it-wms.com/,0,,
+85,Amisbühl,CH,True,1,1,1,94.24,305.82,0,,,0,,
+135,Meduno,IT,True,2,2,2,117.15,609.88,0,,,0,,
+183,Lijak,SI,True,2,2,2,129.97,615.02,0,,,2,,
+207,Gréolières,FR,False,0,0,0,121.69,121.69,0,,,0,,
+225,Castejón de Sos,ES,True,2,2,2,154.66,514.49,0,,,1,,
+240,Linhares,PT,True,1,1,0,64.26,79.16,0,,,0,,
+244,Csobánc,HU,True,2,2,1,119.66,429.55,0,,,0,,
+70,Hochries,DE,True,3,3,3,128.96,617.07,0,,,3,,
+2,Javorový,CZ,True,2,2,2,100.77,476.16,2,,,0,,
+11,Dolní Morava,CZ,True,2,1,1,125.07,463.62,0,,,0,https://elspeedo.cz/radary-sondy-2/,
+24,Straník,SK,True,1,1,1,111.05,381.35,1,,,0,,
+34,Emberger Alm,AT,True,1,1,1,64.12,263.13,2,https://www.embergeralm.info/webcam-links_D.html,https://www.embergeralm.info/webcam-links_D.html,2,,
+38,Kössen,AT,False,0,0,0,129.76,129.76,0,,,0,,
+53,Hohe Salve,AT,True,1,1,1,103.7,261.96,0,,,0,,
+69,Wallberg,DE,True,3,3,3,90.34,311.28,0,https://www.foto-webcam.org/webcam/wallberg/,https://www.foto-webcam.org/webcam/wallberg/,3,https://dgctt.kittel.it/,https://dgctt.kittel.it/
+71,Rammelsberg,DE,True,2,2,2,89.1,358.9,0,,,1,https://www.hdgv.de/wetterstation-am-startplatz/,https://www.hdgv.de/wetterstation-am-startplatz/
+77,Żar,PL,True,2,2,2,123.44,419.15,0,,,1,https://holfuy.com/en/weather/1612,https://holfuy.com/en/weather/1612
+82,Fiesch,CH,True,1,1,0,122.41,156.91,1,,,1,,
+92,Verbier,CH,False,0,0,0,125.37,125.37,0,,,0,,
+133,Bassano,IT,True,1,1,0,135.01,164.62,0,,,0,,
+140,Col Rodella,IT,True,2,0,0,122.05,122.59,1,,,0,,
+182,Kobala,SI,True,1,0,0,119.95,135.03,1,,,1,,
+185,Col de La Forclaz,FR,True,3,2,2,119.86,480.09,1,https://aerodream-parapente.com/webcam-decollage-parapente-marlens-annecy/,,0,,
+197,Millau,FR,True,2,2,2,123.2,620.97,3,,,4,https://www.balisemeteo.com/balise.php?idBalise=66,https://www.balisemeteo.com/balise.php?idBalise=66
+224,Pegalajar,ES,True,1,1,1,66.53,334.98,0,,,0,,
+242,Óbuda,HU,True,1,1,0,118.2,155.63,0,,,1,,

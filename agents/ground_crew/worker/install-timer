@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cli=$(POETRY_KEYRING_ENABLED=false poetry run which ground-crew)
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+state=${XDG_STATE_HOME:-$HOME/.local/state}/ground-crew
+resources=$(realpath -e "${GROUND_CREW_RESOURCES:-../../backend/app/data/site_resources.json}")
+limit=${GROUND_CREW_SEARCH_LIMIT:-2}
+[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Usage: worker/install-timer --all | SITE_ID ..." >&2; exit 2; }
+if [[ $# != 1 || $1 != --all ]]; then
+    for id in "$@"; do [[ $id =~ ^[1-9][0-9]*$ ]] || exit 2; done
+fi
+for path in "$PWD" "$state" "$cli" "$resources"; do
+    [[ $path =~ ^/[a-zA-Z0-9_./+\ -]+$ ]] || { echo "Unsupported systemd path" >&2; exit 2; }
+done
+mkdir -p "$units"
+cat > "$units/ground-crew.service" <<UNIT
+[Unit]
+Description=Ground Crew supervised resource maintenance
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=infinity
+ExecStart="$PWD/worker/scheduled" "$cli" "$state" "$resources" $limit $*
+UNIT
+install -m 0644 worker/ground-crew.timer "$units/"
+systemctl --user daemon-reload
+systemctl --user enable --now ground-crew.timer
+echo "State: $state"

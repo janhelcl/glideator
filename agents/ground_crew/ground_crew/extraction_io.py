@@ -93,6 +93,7 @@ def fetch_candidates_for_feature_extraction(
     limit: Optional[int] = None,
     only_unextracted: bool = False,
     only_validated_ok: bool = True,
+    include_unflagged: bool = False,
 ) -> List[Dict[str, Any]]:
     """Retrieve candidates eligible for webcam or meteostation extraction.
 
@@ -112,7 +113,10 @@ def fetch_candidates_for_feature_extraction(
         else "glideator_ground_crew.meteostation_extractions"
     )
 
-    conditions = [f"c.{evidence_col} = TRUE"]
+    # Evidence is a discovery hint. A club's rules page may have only a generic
+    # weather menu, even if the club has a live camera and station.
+    conditions = [] if include_unflagged else [f"c.{evidence_col} = TRUE"]
+    order = f"c.{evidence_col} DESC NULLS LAST, " if include_unflagged else ""
     params: Dict[str, Any] = {}
 
     if candidate_ids:
@@ -151,8 +155,8 @@ def fetch_candidates_for_feature_extraction(
             WHERE e.candidate_id = c.candidate_id
             LIMIT 1
         ) prev_ext ON TRUE
-        WHERE {" AND ".join(conditions)}
-        ORDER BY c.candidate_id
+        WHERE {" AND ".join(conditions) or "TRUE"}
+        ORDER BY {order}c.candidate_id
     """
     if limit is not None:
         query += " LIMIT :limit"

@@ -1,0 +1,57 @@
+case,usable,baseline,subject,position,latitude,longitude,nearest,spot_type,distance_m,elevation_delta_m,listed_min_km,location,reason,seconds
+25/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,12.43
+25/meteostation/3,yes,match,instrument,,,,,,,,,match,fallback,11.11
+40/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,18.04
+40/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,22.44
+85/webcam/1,no,match,directory,,,,,,,,0.6,review,directory,10.21
+85/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,12.72
+85/meteostation/3,yes,match,instrument,46.703 °N7.821 °E,46.703,7.821,Beatenberg,takeoff,112.4,-6,,match,near,12.63
+135/webcam/1,no,match,directory,,,,,,,,10.1,review,directory,9.67
+183/webcam/2,no,match,traffic,,,,,,,,,review,traffic,10.96
+183/webcam/3,no,match,traffic,,,,,,,,,review,traffic,13.33
+183/meteostation/3,no,other,directory,,,,,,,,,other,fallback,10.47
+207/webcam/3,unknown,match,camera,,,,,,,,,match,fallback,10.27
+207/meteostation/1,yes,match,instrument,"43.8145, 6.9683",43.8145,6.9683,Gréolières,takeoff,843.0,318,,match,context,10.06
+225/meteostation/3,yes,match,instrument,,,,,,,,,match,fallback,10.88
+244/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,11.28
+244/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,15.05
+244/meteostation/3,yes,match,instrument,,,,,,,,,match,fallback,11.36
+2/webcam/2,yes,match,camera,"49.628226, 18.627189",49.628226,18.627189,Javorový,takeoff,19.8,,,match,near,9.71
+2/webcam/3,yes,match,camera,,,,,,,,,match,fallback,12.17
+2/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,10.66
+11/webcam/3,yes,match,camera,,,,,,,,,match,fallback,9.82
+11/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,14.43
+11/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,11.28
+34/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,11.02
+38/webcam/3,unknown,match,camera,,,,,,,,,match,fallback,11.24
+38/meteostation/1,yes,match,instrument,,,,,,,,,match,fallback,12.46
+82/webcam/1,unknown,match,directory,,,,,,,,1.2,review,directory,10.74
+92/webcam/3,no,match,camera,,,,,,,,,match,fallback,11.12
+92/meteostation/1,yes,match,directory,,,,,,,,,match,fallback,11.31
+92/meteostation/2,yes,match,instrument,,,,,,,,,match,fallback,11.31
+133/webcam/1,no,match,directory,,,,,,,,10.1,review,directory,10.94
+133/webcam/2,no,other,directory,,,,,,,,,other,fallback,9.58
+133/webcam/3,no,other,camera,,,,,,,,,other,fallback,9.72
+133/meteostation/2,yes,unknown,instrument,,,,,,,,,unknown,fallback,11.17
+182/webcam/2,no,match,directory,,,,,,,,5.7,review,directory,10.26
+185/webcam/1,no,match,traffic,,,,,,,,,review,traffic,11.01
+185/webcam/2,yes,,camera,,,,,,,,,,fallback,10.98
+185/meteostation/1,yes,other,instrument,"45.8139, 6.2467",45.8139,6.2467,Col de La Forclaz,takeoff,35.8,-14,,review,near_conflict,10.5
+224/webcam/2,no,,directory,,,,,,,,,,fallback,13.39
+242/meteostation/1,yes,unknown,instrument,,,,,,,,,unknown,fallback,9.93
+e2e30/11/0-meteostation-judge,no,other,directory,,,,,,,,,other,fallback,9.95
+e2e30/135/1-meteostation-retry,yes,match,uncertain,,,,,,,,,match,fallback,12.62
+e2e30/185/2-webcam-judge,no,other,camera,,,,,,,,,other,fallback,9.46
+e2e30/197/1-meteostation-judge,yes,match,instrument,"44.1105, 3.103",44.1105,3.103,Puncho d'Agast,takeoff,70.5,23,,match,near,11.18
+e2e30/3/3-meteostation-judge,yes,match,instrument,,,,,,,,,match,fallback,10.3
+e2e30/3/3-webcam-judge,yes,match,camera,,,,,,,,,match,fallback,9.45
+e2e30/34/0-webcam-judge,yes,match,camera,,,,,,,,,match,fallback,10.37
+e2e30/40/0-webcam-judge,yes,match,camera,,,,,,,,,match,fallback,13.61
+e2e30/69/0-meteostation-judge,yes,match,instrument,,,,,,,,,match,fallback,9.51
+e2e30/69/0-webcam-judge,yes,match,camera,,,,,,,,,match,fallback,12.62
+e2e30/70/0-meteostation-retry,yes,match,instrument,,,,,,,,,match,fallback,16.31
+e2e30/70/0-webcam-retry,yes,match,camera,,,,,,,,,match,fallback,16.33
+e2e30/71/0-meteostation-judge,yes,match,instrument,,,,,,,,,match,fallback,11.92
+e2e30/71/0-webcam-retry,yes,match,directory,,,,,,,,,match,fallback,10.62
+e2e30/76/0-meteostation-judge,yes,match,instrument,,,,,,,,,match,fallback,10.79
+e2e30/77/0-meteostation-judge,yes,match,instrument,,,,,,,,,match,fallback,12.1

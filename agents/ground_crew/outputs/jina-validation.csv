@@ -1,0 +1,63 @@
+sample,site_id,country,launch,known_hosts,base,club,pair,base_top5,club_top5,pair_top5
+holdout,31,SK,Slopovo,1,0,0,0,0,0,0
+holdout,73,DE,Tegelberg,3,0,3,3,0,3,2
+holdout,180,IT,Hirzer,4,4,3,4,3,3,3
+holdout,200,FR,Salève,1,1,1,1,1,1,1
+holdout,99,CH,Vounetz,3,1,3,3,1,3,2
+holdout,78,PL,Mieroszów,3,2,2,3,2,2,1
+holdout,231,ES,Montellano,2,1,1,1,1,1,1
+holdout,11,CZ,Dolní Morava,3,2,2,2,2,2,2
+holdout,246,HU,Eged,1,1,1,1,1,1,1
+holdout,66,AT,Golzentipp,2,0,1,1,0,1,0
+holdout,221,ES,Poniente,2,0,0,0,0,0,0
+holdout,9,CZ,Uhřínov,1,1,1,1,1,1,1
+holdout,130,CH,Monte Lema,7,2,3,3,1,1,2
+holdout,215,FR,Couraduque,2,2,2,2,2,2,2
+holdout,53,AT,Hohe Salve,5,4,4,4,3,3,3
+holdout,135,IT,Meduno,3,1,1,1,1,0,1
+holdout,248,HU,Nyikom,1,1,1,1,1,1,1
+holdout,74,DE,Osterfelder,2,2,1,2,2,1,2
+holdout,32,SK,Kubínska hoľa,2,2,2,2,2,2,2
+holdout,245,HU,Vértesszőlős,2,1,1,1,1,1,1
+holdout,62,AT,Zillertal,1,0,0,0,0,0,0
+holdout,155,IT,Kronplatz,9,3,3,3,3,3,3
+holdout,26,SK,Horná Súča,2,2,2,2,2,2,2
+holdout,207,FR,Gréolières,2,2,2,2,2,2,2
+holdout,22,CZ,Cukrák,2,1,1,1,1,1,1
+holdout,127,CH,Rütiberg,1,1,0,1,1,0,1
+holdout,226,ES,El Bosque,4,1,1,1,1,1,1
+holdout,224,ES,Pegalajar,3,1,1,1,1,1,1
+holdout,86,CH,Grindelwald,3,2,2,2,1,2,2
+holdout,144,IT,Panarotta,4,1,1,1,1,1,1
+holdout,37,AT,Hohe Wand,2,1,2,2,1,2,2
+holdout,195,FR,Mont Lachat,4,2,2,2,2,2,2
+holdout,166,IT,Trubbio,4,0,0,0,0,0,0
+holdout,60,AT,Marsbach,2,1,1,1,1,1,1
+holdout,234,ES,El Yelmo,2,2,1,2,1,1,1
+holdout,131,CH,Jakobshorn,3,3,3,3,3,2,3
+holdout,187,FR,St. André,4,1,1,1,1,1,1
+holdout,125,CH,Schwängimatt,1,1,0,1,1,0,1
+holdout,220,FR,Accous,3,3,3,3,3,3,3
+holdout,235,ES,Alcúdia,3,0,1,1,0,1,0
+holdout,164,IT,Colonei,3,0,0,0,0,0,0
+holdout,40,AT,Gerlitzen,2,2,2,2,2,2,2
+holdout,232,ES,Palomaret,1,1,0,1,0,0,0
+holdout,189,FR,Gourdon,2,2,2,2,1,1,1
+holdout,172,IT,Cà del Monte,3,3,3,3,3,3,3
+holdout,122,CH,Sonchaux,5,0,1,1,0,1,0
+holdout,39,AT,Gaisberg,1,1,1,1,1,1,1
+holdout,233,ES,Santa Marina de Orozco,2,0,1,1,0,1,0
+holdout,97,CH,Metschstand,3,2,1,2,2,1,2
+holdout,191,FR,Planpraz,2,1,2,2,1,1,1
+holdout,168,IT,Giumello,3,2,2,2,2,2,2
+holdout,57,AT,Feuerkogel,2,1,1,1,1,1,1
+holdout,45,AT,Hinterstoder,3,2,2,2,2,2,2
+holdout,173,IT,Massanera,2,1,1,1,1,1,1
+holdout,92,CH,Verbier,2,1,1,2,1,1,1
+holdout,227,ES,Loja,2,0,0,0,0,0,0
+holdout,217,FR,Aiguebelette,2,1,2,2,0,2,2
+holdout,229,ES,Villar de Arzobispo,2,0,2,2,0,2,1
+holdout,65,AT,Schoberstein,2,2,1,2,2,1,1
+holdout,205,FR,Arbas,2,2,2,2,2,2,2
+extra,184,SI,Stol,4,3,0,3,1,0,0
+extra,241,PT,Vale de Amoreira,4,2,0,2,2,0,2

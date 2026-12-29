@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/chrome --proxy-server="$GROUND_CREW_PROXY" '--proxy-bypass-list=<-loopback>' --no-sandbox "$@"

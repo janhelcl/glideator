@@ -1,0 +1,32 @@
+site_id,url,label,evidence
+3,http://www.dandyshop.net/,yes,Local centre describes several Kozákov takeoffs and escape routes.
+3,https://www.pgbaraka.cz/tereny/kozakov/,yes,Baraka lists wind sector and takeoff and landing locations.
+3,https://www.jakovitr.cz/tandemove-lety/letove-tereny/22-kozakov.html,yes,Jako vítr gives both sets of coordinates and summit access.
+3,https://fly4you.cz/,yes,Fly4You has a dedicated Kozákov conditions section linking the local station.
+25,https://www.paraglidingcenter.sk/sk/letove-tereny,yes,The flying areas guide identifies the grassy Nová hoľa launch and the landing area.
+25,https://www.parksnow.sk/en/winter/activities-winter/Paragliding/,no,Winter tandem promotion mentions Donovaly but gives no specific launch or landing guidance.
+25,https://www.parksnow.sk/sk/lanovka-nova-hola/,yes,Resort describes lift access to Nová hoľa and explicitly identifies it as a paragliding starting point.
+76,https://bsp.beskidy.pl/skrzyczne/,yes,Regional paragliding association gives launch and landing details for Skrzyczne and Szczyrk.
+76,https://beskid-paralotnie.pl/,no,General school courses without site-specific flying details.
+76,https://psp.org.pl/skrzyczne/,no,National association guide gives useful launch details but identifies BSP as the local association.
+76,https://ekstremalnebeskidy.pl/,yes,Tandem operator identifies the summit launch at 1257 m and maps the location.
+40,https://www.gerlitzen.com/de/paragleiten,yes,Resort identifies the Flieger-Base landing area at Ossiacher See.
+40,https://www.gerlitzenparagliding.com/de/pilot-info,yes,Operator gives the main landing address in Annenheim and local rules.
+85,https://deltaclub-interlaken.ch/startplatz-amisbuehl/,yes,Deltaclub publishes site restrictions and launch priority information.
+135,https://scuolaparapendioadventure.it/dovevoliamo/,yes,School includes Meduno takeoff coordinates and a landing description in its flying areas tabs.
+135,https://www.medunoinvolo.it/it/c/869321/il-monte-valinis,yes,Municipal guide gives Monte Valinis launch coordinates and road access from Meduno.
+183,https://parklijak.com/sl/padalstvo/,yes,Camp operator provides takeoff access and two landing areas.
+183,https://www.polet-ng.si/o-drustvu.html,yes,Club identifies its official launch and explains parking and the forest approach.
+225,https://www.volarencastejon.com/servicios/,yes,School lists shuttle locations and prices for access to takeoffs.
+225,https://www.parapentecastejondesos.es/,yes,Local school identifies Gallinero and gives the available vertical drop.
+225,https://www.volarencastejon.com/,yes,School describes the local route and vertical drop and offers shuttle access.
+225,https://www.valledebenasque.es/,yes,Local school describes access to Liri and Gallinero and a past event landing location.
+240,https://clubevertical.org/en/azinha/,no,Azinha is a different launch. The page has no Linhares details.
+240,https://clubevertical.org/en/flying-area/,yes,Local club identifies the Linhares ridge and relevant wind direction.
+240,https://www.cm-celoricodabeira.pt/festival-de-parapente-linhares-da-beira-10-a-14-de-junho/,yes,Municipal event notice describes the PR11-CLB trail connecting the village with the takeoff.
+244,https://mpctandem.hu/csobanc,yes,Operator gives the walking approach and identifies four Csobánc takeoffs.
+244,https://www.tandemfly.hu/,no,Csobánc is listed among many mountains without specific launch or access details.
+70,https://www.gsc-hochries.de/,yes,Club identifies west and north launches and the Grainbach landing.
+70,https://www.flugschule-hochries.de/ueber-uns/unser-fluggebiet/,yes,School describes northeast and northwest launches.
+70,https://www.gsc-hochries.de/fluggebiet/,yes,Club flying-area guide gives site restrictions and identifies locations of briefing boards.
+70,https://www.gleitzeit-tandemfliegen.de/gebiete/tandemflug-hochries,yes,Operator describes access to the takeoff via Hochriesbahn.

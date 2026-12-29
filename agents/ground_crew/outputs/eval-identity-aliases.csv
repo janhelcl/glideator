@@ -1,0 +1,8 @@
+group,name,country,aliases,url,expected,mentioned,verdict,seconds,error
+aliases,Castejón de Sos,ES,Rials|Pedras Blancas,https://www.volarencastejon.com/servicios/,yes,True,match,8.27,
+aliases,Castejón de Sos,ES,Rials|Pedras Blancas,https://www.parapentecastejondesos.es/,yes,True,match,7.83,
+aliases,Castejón de Sos,ES,Rials|Pedras Blancas,https://www.volarencastejon.com/,yes,True,match,8.14,
+aliases,Castejón de Sos,ES,Rials|Pedras Blancas,https://www.valledebenasque.es/,yes,True,match,10.08,
+aliases,Linhares,PT,Sierra de Estrela,https://clubevertical.org/en/azinha/,no,False,other,9.23,
+aliases,Linhares,PT,Sierra de Estrela,https://clubevertical.org/en/flying-area/,yes,True,match,7.01,
+aliases,Linhares,PT,Sierra de Estrela,https://www.cm-celoricodabeira.pt/festival-de-parapente-linhares-da-beira-10-a-14-de-junho/,yes,True,match,9.3,

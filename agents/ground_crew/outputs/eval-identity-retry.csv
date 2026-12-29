@@ -1,0 +1,2 @@
+group,name,country,aliases,url,expected,mentioned,verdict,seconds,error
+wide,Meduno,IT,,https://www.medunoinvolo.it/it/c/869321/il-monte-valinis,yes,True,match,7.5,
