@@ -65,8 +65,19 @@ A file lock prevents concurrent workers in that directory. A partial
 snapshot only runs jobs for its own sites. The limit applies to searches,
 so start with a small snapshot to limit browser checks too.
 
-* A single live URL covers a feature for the audit. This checks liveness
-  only. Existing wrong-site links can still appear covered.
+* A live URL covers a feature only when the location check matches that
+  launch. The binary judges still receive a single page and no target.
+  Location and coordinate checks reuse its evidence for each launch.
+  If every live URL clearly belongs elsewhere and no check is pending,
+  `discover_mismatch` queues a search immediately. This includes directories
+  explicitly identified with another place, which remain flagged for
+  manual review. Ambiguity or conflicting
+  coordinates give `review_location`. A technical error retries after two
+  hours. One matching live URL suffices for coverage.
+* On upgrade, previously live links without saved evidence are recaptured
+  once. A change to the launch name, country, aliases or spots triggers
+  a fresh location verdict using the current capture. The standalone
+  `audit_links` script continues to check liveness only.
 * An empty URL list queues discovery immediately. A negative or a technical
   failure is due again after two hours. All links must have two consecutive
   due negatives before stale discovery. A technical failure interrupts that
@@ -90,7 +101,14 @@ Check the resource label, timestamp and location before relying on it.
 A location of `other`, `unknown` or `review` needs particular scrutiny.
 A timeout or judge error is inconclusive. Keep these local artifacts private.
 
-The SQLite file stores observations, pending jobs and completed reports.
+Audit records retain binary results under `checks`. The `locations` map
+gives per-link verdicts and the observation ID. For a disputed assignment,
+open `capture.jpg` and `capture.page` under the event's `evidence` path
+relative to the state directory. A mismatch does not mark a URL stale
+or change another launch's assignment.
+
+SQLite stores observations, the latest live screenshot and page per URL
+and feature, location results, pending jobs and completed reports.
 After a crash, completed checks retain their due times. An interrupted search
 may run again and leave an incomplete evidence directory. No automated
 publication, deletion or cleanup is enabled.

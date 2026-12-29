@@ -27,11 +27,82 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         }))
         self.capture = self.enterContext(patch.object(audit_links, "capture", return_value=({}, b"")))
         self.enterContext(patch.object(maintenance, "check_destination"))
+        self.locate = self.enterContext(patch.object(audit_links, "locate", return_value={"location": "match"}))
         self.cam = self.enterContext(patch.object(judges.WebcamJudge, "decide", return_value=True))
         self.station = self.enterContext(patch.object(judges.MeteostationJudge, "decide", return_value=True))
 
     async def run_pass(self, sites, limit=1):
         return [r async for r in maintenance.maintain(sites, self.directory, limit)]
+
+    async def test_shared_live_link_checked_per_launch_and_resumed(self):
+        sites = [site(i, name=name, webcam_urls=["shared"], meteostation_urls=["station"])
+                 for i, name in enumerate(["Planfait", "Forclaz"], 1)]
+        self.locate.side_effect = lambda page, image, feature, target, spots: dict(
+            location="other" if feature == "webcam" and target["name"] == "Forclaz" else "match"
+        )
+        with patch.object(maintenance, "verify", return_value={"live": False}):
+            rows = await self.run_pass(sites)
+        self.assertEqual(rows[1]["action"], "covered")
+        self.assertEqual(rows[3]["checks"], {"shared": True})
+        folder = self.directory / rows[3]["locations"]["shared"]["evidence"]
+        self.assertEqual(json.loads((folder / "capture.page").read_text()), {})
+        self.assertTrue((folder / "capture.jpg").exists())
+        self.assertNotIn("evidence", rows[1]["locations"]["shared"])
+        self.assertEqual(rows[3]["locations"]["shared"]["location"], "other")
+        self.assertEqual(rows[-1]["reason"], "discover_mismatch")
+        self.assertEqual(rows[-1]["site_id"], 2)
+        self.assertEqual((await self.run_pass(sites))[-1]["due"], 0)
+        self.cam.assert_awaited_once()
+        self.assertEqual(self.capture.await_count, 2)
+        self.assertEqual(self.locate.await_count, 4)
+        sites[1]["name"] = "Planfait"
+        rows = await self.run_pass(sites)
+        self.assertEqual(rows[3]["action"], "covered")
+        self.assertEqual(self.locate.await_count, 6)
+        self.assertEqual(self.capture.await_count, 2)
+        with maintenance.worker(self.directory) as history:
+            self.assertEqual(history.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
+
+    async def test_location_retry_reuses_evidence_without_changing_liveness(self):
+        data = [site(webcam_urls=["cam"], meteostation_urls=["station"])]
+        self.locate.side_effect = [{"location": "match"}, TimeoutError(), {"location": "review"}]
+        with self.assertLogs(level="ERROR"):
+            rows = await self.run_pass(data)
+        self.assertEqual(rows[1]["action"], "retry")
+        self.assertTrue(rows[1]["checks"]["cam"])
+        self.assertEqual(rows[1]["next_check_epoch"], 8200)
+        self.assertEqual((await self.run_pass(data))[1]["action"], "retry")
+        self.clock.return_value = 8200
+        self.assertEqual((await self.run_pass(data))[1]["action"], "review_location")
+        self.assertEqual(self.capture.await_count, 2)
+        self.assertEqual(self.locate.await_count, 3)
+        self.search.assert_not_awaited()
+
+    async def test_directory_wrong_place_queues_but_coordinate_conflict_does_not(self):
+        sites = [site(i, webcam_urls=["shared"]) for i in [1, 2, 3]]
+        self.locate.side_effect = [
+            dict(location="review", baseline="other", reason="directory"),
+            dict(location="review", baseline="other", reason="near_conflict"),
+            dict(location="review", baseline="match", reason="directory"),
+        ]
+        rows = await self.run_pass(sites, 0)
+        self.assertEqual([r["action"] for r in rows if r.get("feature") == "webcam"],
+                         ["discover_mismatch", "review_location", "review_location"])
+        self.assertEqual(rows[1]["locations"]["shared"]["location"], "review")
+        self.capture.assert_awaited_once()
+
+    async def test_migration_and_mixed_location_results(self):
+        data = [site(webcam_urls=["a", "b"], meteostation_urls=["station"])]
+        with maintenance.worker(self.directory) as history:
+            history.record("a", "webcam", True)
+            history.record("b", "webcam", True)
+            history.record("station", "meteostation", True)
+        self.locate.side_effect = [{"location": "match"}, {"location": "other"}, {"location": "match"}]
+        rows = await self.run_pass(data)
+        self.assertEqual(rows[1]["action"], "covered")
+        self.assertEqual((await self.run_pass(data))[1]["action"], "covered")
+        self.assertEqual(self.capture.await_count, 3)
+        self.search.assert_not_awaited()
 
     async def test_stale_requires_two_due_negatives_before_search(self):
         data = [site(webcam_urls=["shared"], meteostation_urls=["shared"])]

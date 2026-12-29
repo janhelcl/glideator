@@ -68,3 +68,33 @@ fresh state directory for the first pass, then reuse it for the immediate
 rerun and the due retry. Results depend on time of day, search ranking,
 website availability and the model. Screenshots, logs and SQLite state
 remain local under `outputs/maintenance/`.
+
+## Saved-link location upgrade, 29 December 2026
+
+A copy of the previous SQLite history and the same eight-site snapshot
+were used for an isolated pass. Five previously live URL and feature pairs
+lacked stored evidence and were captured again. The three prior negatives
+kept their due times. Fanas and Monte Cucco webcams now returned a first
+negative and went to retry. The Żar and Kozákov station links matched.
+Żar had two fresh named measurement panels, although instrument coordinate
+attribution was uncertain.
+
+The Planfait page passed liveness. The location judge identified a
+different place and the attribution judge classified it as a directory.
+The original review rule suppressed a search. After adjusting the rule to
+queue explicitly wrong-place directories, a replay reused the same three
+location verdicts and queued exactly one search. The saved URL remained
+live and flagged for review. This case informed the rule change and is
+not an independent accuracy test.
+
+All three Col de La Forclaz results passed liveness at capture time.
+
+| Page | Automated location | Manual observation |
+| --- | --- | --- |
+| [RD42](https://cols-en-direct.fr/bornes/col-de-la-forclaz/) | Review | Road camera with no clear view of the launch. |
+| [La Pricaz takeoff view](https://www.chaletlapricaz.com/webcam-parapente-annecy/) | Other | Strongest lead. Caption identifies a paragliding takeoff and the image shows a slope. Confirm the exact launch. |
+| [La Pricaz panorama](https://www.chaletlapricaz.com/webcam-lac-annecy/) | Match | Camera at the pass looking across the lake. The view does not establish takeoff coverage. |
+
+The distinction between the camera location and its viewing direction
+still needs human judgment. Keep all candidates visible during review.
+An immediate rerun selected zero searches and recorded no new observations.

@@ -76,7 +76,7 @@ def worker(directory):
 def reconcile(db, row):
     key = row["site_id"], row["feature"]
     with db:
-        if row["action"] not in ("discover_missing", "review_stale"):
+        if row["action"] not in ("discover_missing", "review_stale", "discover_mismatch"):
             db.execute("DELETE FROM jobs WHERE site_id=? AND feature=?", key)
             return
         db.execute("""
@@ -152,6 +152,22 @@ async def discover(folder, site, feature, *, browser=None):
     return report
 
 
+def save_disputes(directory, history, row):
+    """Keep disputed evidence available after the next liveness check replaces it."""
+    for result in row.get("locations", {}).values():
+        if result["location"] == "match":
+            continue
+        key = result["observation"]
+        folder = directory / "assignments" / str(key)
+        result["evidence"] = str(folder.relative_to(directory))
+        if (folder / "capture.page").exists() and (folder / "capture.jpg").exists():
+            continue
+        page, image = history.evidence(key)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "capture.jpg").write_bytes(image)
+        (folder / "capture.page").write_text(json.dumps(page, ensure_ascii=False))
+
+
 async def maintain(sites, directory, limit, *, isolated=False):
     browser = None
     if isolated:
@@ -165,7 +181,8 @@ async def maintain(sites, directory, limit, *, isolated=False):
         raise ValueError("Expected a non-empty snapshot with unique site IDs")
     with worker(directory) as history:
         db = history.db
-        async for row in audit(sites, history, capture_fn=browser.capture if browser else None):
+        async for row in audit(sites, history, verify_locations=True, capture_fn=browser.capture if browser else None):
+            save_disputes(directory, history, row)
             reconcile(db, row)
             yield dict(event="audit", **row)
         jobs = db.execute("""

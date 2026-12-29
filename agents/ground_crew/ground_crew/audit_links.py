@@ -9,7 +9,8 @@ from pathlib import Path
 from time import time
 
 from .agent_runner.judges import MeteostationJudge, WebcamJudge, capture
-from .link_history import LinkHistory
+from .agent_runner.geography import locate
+from .link_history import LinkHistory, RETRY
 
 
 def action(verdicts):
@@ -22,11 +23,59 @@ def action(verdicts):
     return "review_stale"
 
 
-async def audit(sites, history=None, *, capture_fn=None):
+async def check_assignment(row, site, observations, history):
+    target = {key: site[key] for key in ("name", "country", "aliases")}
+    identity = json.dumps([site["site_id"], target, site["spots"]], sort_keys=True)
+    feature = row["feature"]
+    locations = row["locations"] = {}
+    for url, live in row["checks"].items():
+        if not live:
+            continue
+        state = observations[url, feature]
+        key = state["id"]
+        prior = history.location(key, identity)
+        if prior:
+            result, due = prior
+        else:
+            due = state["due"]
+            evidence = history.evidence(key)
+            try:
+                result = await locate(*evidence, feature, target, site["spots"])
+            except Exception as exc:
+                logging.exception("Location check failed for %s %s", feature, url)
+                result = dict(location="error", error=type(exc).__name__)
+                due = min(due, time() + RETRY)
+            history.save_location(key, identity, result, due)
+        locations[url] = dict(observation=key, **result)
+        row["next_check_epoch"] = min(row["next_check_epoch"], due)
+
+    verdicts = {item["location"] for item in locations.values()}
+    if "match" in verdicts:
+        return
+    if "error" in verdicts or any(observations[url, feature]["decision"] == "retry"
+                                  for url in row["checks"]):
+        row["action"] = "retry"
+    elif all(
+        item["location"] == "other"
+        or (item.get("reason") == "directory" and item.get("baseline") == "other")
+        for item in locations.values()
+    ):
+        # A directory can be worth reviewing while explicitly showing a different
+        # place. Never use a conflicting near-coordinate verdict this way.
+        row["action"] = "discover_mismatch"
+    else:
+        row["action"] = "review_location"
+
+
+async def audit(sites, history=None, *, capture_fn=None, verify_locations=False):
+    if verify_locations and history is None:
+        raise ValueError("Location checks need persistent history")
+    targets = {}
     judges = {"meteostation": MeteostationJudge(), "webcam": WebcamJudge()}
     links = {}
     checks = {}
     for site in sites:
+        targets[site["site_id"]] = site
         for feature in judges:
             urls = site.get(f"{feature}_urls") or [site.get(f"{feature}_url")]
             links[site["site_id"], feature] = list(dict.fromkeys(filter(None, urls)))
@@ -38,13 +87,15 @@ async def audit(sites, history=None, *, capture_fn=None):
         pending = []
         for feature in features:
             prior = history and history.latest(url, feature)
-            if prior and prior["due"] > time():
+            if (prior and prior["due"] > time()
+                    and not (verify_locations and prior["live"] and not prior["evidence"])):
                 observations[url, feature] = prior
                 features[feature] = prior["live"]
             else:
                 pending.append(feature)
         if not pending:
             continue
+        evidence = None
         try:
             evidence = await (capture_fn or capture)(url)
         except Exception:
@@ -57,7 +108,9 @@ async def audit(sites, history=None, *, capture_fn=None):
                     logging.exception("Judge failed for %s %s", feature, url)
         if history:
             for feature in pending:
-                observations[url, feature] = history.record(url, feature, features[feature])
+                observations[url, feature] = history.record(
+                    url, feature, features[feature], evidence=evidence if verify_locations else None,
+                )
 
     for (site_id, feature), urls in links.items():
         results = {url: checks[url][feature] for url in urls}
@@ -67,6 +120,8 @@ async def audit(sites, history=None, *, capture_fn=None):
             row["next_check_epoch"] = min(state["due"] for state in states)
             if row["action"] == "review_stale" and any(s["decision"] == "retry" for s in states):
                 row["action"] = "retry"
+        if verify_locations and row["action"] == "covered":
+            await check_assignment(row, targets[site_id], observations, history)
         yield row
 
 

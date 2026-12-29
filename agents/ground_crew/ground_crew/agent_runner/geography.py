@@ -143,7 +143,12 @@ async def check_evidence(page, image, judge, feature, target, spots):
     live = await judge.decide(page, image)
     if not live:
         return {"live": False}
+    return dict(live=True, **await locate(page, image, feature, target, spots))
+
+
+async def locate(page, image, feature, target, spots):
+    """Check a live page against one target without repeating the binary judge."""
     baseline = await ResourceLocationJudge().decide(page, image, feature=feature, **target)
     attribution = await PositionJudge().decide(page, image, feature=feature)
     decision = assess(page["text"], feature, attribution, spots, baseline)
-    return dict(live=True, baseline=baseline, subject=attribution["subject"], **decision)
+    return dict(baseline=baseline, subject=attribution["subject"], **decision)
