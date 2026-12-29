@@ -155,6 +155,46 @@ Check the diff before using the file as the next packaged export or via
 `SITE_RESOURCES_JSON_PATH`. Retain the previous file for rollback. Use the
 deployed file in the next snapshot so the audit sees the reviewed URLs.
 
+### 5. Schedule supervised passes on Linux
+
+The user timer refreshes a snapshot from the packaged resource export
+and runs isolated maintenance once an hour. It has no approval or release
+step. Set the database configuration in the project's private `.env` for
+the snapshot subprocess. The maintenance subprocess gets a clean
+environment with dotenv disabled. Docker and the local Qwen server must
+already be available. Run `worker/build` before the first installation.
+
+Install with an explicit list of site IDs. Reinstall to change scope,
+the resource file or the per-pass search limit. The service uses the
+current checkout and Poetry environment, so reinstall after moving them.
+
+```bash
+worker/install-timer 3 11 38 77 85 93 156 185
+systemctl --user start --no-block ground-crew.service
+systemctl --user list-timers ground-crew.timer
+journalctl --user -u ground-crew.service -n 30
+```
+
+The default is two searches per pass. Set `GROUND_CREW_SEARCH_LIMIT=0`
+during installation for audit only. Set `GROUND_CREW_RESOURCES` to an
+absolute path during installation if the active backend serves a different
+export. Keep work scoped to reviewed sites. The limit does not cap due
+link checks. There is no browser fallback when Docker is unavailable.
+
+State lives in `$XDG_STATE_HOME/ground-crew` or
+`~/.local/state/ground-crew`. Pass this path as `--state` to the review
+and staging commands. Each run writes a private file under `events/`.
+The snapshot, checks and searches run under a single schedule lock.
+Failed snapshots and unavailable models stop the pass before any checks.
+The next timer invocation tries again. Check the journal for failure or
+completion, since an interrupted run may leave partial events. Review
+disk usage periodically. Evidence and events are retained until removed.
+
+The timer runs while the user manager is active. It catches up once after
+a missed hour on login. It does not enable lingering or start the model.
+Stop future runs with `systemctl --user disable --now ground-crew.timer`.
+An active pass can finish independently.
+
 ## Browser Use 1.0 and model selection
 
 Run `poetry install` in `agents/ground_crew`. Use a local installation of Chrome or Chromium.

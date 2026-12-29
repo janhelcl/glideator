@@ -1,0 +1,35 @@
+#!/bin/bash
+# Called by the user timer. Never promote a release from this process.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+cli=$1
+state=$2
+resources=$3
+limit=$4
+shift 4
+[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Supply a search limit and site IDs" >&2; exit 2; }
+sites=()
+for id in "$@"; do
+    [[ $id =~ ^[1-9][0-9]*$ ]] || exit 2
+    sites+=(--site "$id")
+done
+mkdir -p "$state/events"
+exec 9>"$state/schedule.lock"
+flock -n 9 || { echo "Scheduled pass already running" >&2; exit 1; }
+
+# Only the snapshot subprocess may load the project's database configuration.
+clean=(env -i "HOME=$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 ANONYMIZED_TELEMETRY=false)
+"${clean[@]}" PGCONNECT_TIMEOUT=15 "$cli" resource-snapshot "$state/sites.json" --resources "$resources" "${sites[@]}"
+"${clean[@]}" PYTHON_DOTENV_DISABLED=1 "$(dirname "$cli")/python" - <<'PY'
+import json
+from urllib.request import urlopen
+
+with urlopen("http://127.0.0.1:11435/v1/models", timeout=10) as response:
+    if "qwen4-35b-a3b-local" not in {model["id"] for model in json.load(response)["data"]}:
+        raise SystemExit("Ground Crew requires the local Qwen vision model")
+PY
+events=$(mktemp "$state/events/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.jsonl")
+"${clean[@]}" PYTHON_DOTENV_DISABLED=1 "$cli" maintain "$state/sites.json" \
+    --isolated --state "$state" --discover "$limit" --events "$events"
+echo "Completed Ground Crew pass in $events"
