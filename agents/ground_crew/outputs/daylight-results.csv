@@ -1,0 +1,49 @@
+site_id,name,period,captured,error,expected,relevant,live,baseline,location,reason,evidence,seconds,full,full_error,full_seconds
+46,Radsberg,night,2026-12-28T21:37+01:00,,yes,yes,True,match,match,fallback,Radsberg club webcam timestamp 21:30.,41.2,True,,28.85
+46,Radsberg,day,2026-12-29T10:00+01:00,,yes,yes,True,match,match,fallback,Foggy Radsberg club image stamped 10:00:01.,77.34,True,,31.07
+116,Grandvillard,night,2026-12-28T21:38+01:00,,yes,no,True,other,other,fallback,Epagny Gruyères image 21:33 without Grandvillard identification.,36.07,True,,34.67
+116,Grandvillard,day,2026-12-29T10:01+01:00,,yes,no,True,other,other,fallback,Epagny Gruyères airfield at 09:58 without a Grandvillard label.,49.78,True,,29.93
+218,Vérel,night,2026-12-28T21:39+01:00,,no,na,False,,,,Windy map without an active camera.,10.91,False,,27.06
+218,Vérel,day,2026-12-29T10:02+01:00,,no,na,False,,,,Weather map and consent prompt.,17.18,False,,26.69
+137,Gemona,night,2026-12-28T21:39+01:00,,no,na,False,,,,Flying guide with banner photo only.,113.38,False,,35.64
+137,Gemona,day,2026-12-29T10:02+01:00,,no,na,False,,,,Flying guide with the same aerial banner.,13.6,False,,27.55
+81,Andrzejowka,night,2026-12-28T21:41+01:00,,no,na,False,,,,Scenic background and weather widget without a dated camera.,15.37,False,,28.65
+81,Andrzejowka,day,2026-12-29T10:03+01:00,,no,na,False,,,,Map and background photo without a dated camera frame.,16.38,False,,29.34
+28,Martinské hole,night,2026-12-28T21:41+01:00,,no,na,False,,,,Blank content with consent overlay.,28.0,False,,27.11
+28,Martinské hole,day,2026-12-29T10:03+01:00,,no,na,False,,,,Blank content with consent overlay.,20.68,False,,28.04
+54,Schmittenhöhe,night,2026-12-28T21:42+01:00,,no,na,False,,,,Resort banner without a current camera frame.,17.97,False,,27.98
+54,Schmittenhöhe,day,2026-12-29T10:03+01:00,,no,na,False,,,,Resort banner behind consent prompt.,15.62,False,,27.41
+93,Fanas,night,2026-12-28T21:42+01:00,,unknown,yes,True,match,match,fallback,Fanas Sassauna clock appears ahead of capture and minute digits are unclear.,56.27,True,,32.96
+93,Fanas,day,2026-12-29T10:03+01:00,,unknown,yes,True,match,match,fallback,Snowy Fanas image but minute digits are unclear and clock appears ahead.,38.08,True,,38.13
+201,St. Vincent Les Forts,night,2026-12-28T21:43+01:00,,no,na,False,,,,Club imagery and weather widget without camera timestamp.,12.89,False,,31.19
+201,St. Vincent Les Forts,day,2026-12-29T10:04+01:00,,no,na,False,,,,Club page with weather widget and undated images.,14.86,False,,28.87
+151,Gas Monte Belpo,night,2026-12-28T21:43+01:00,,no,na,False,,,,Recent wind readings but camera data off or too old.,17.26,False,,29.46
+151,Gas Monte Belpo,day,2026-12-29T10:04+01:00,,no,na,False,,,,Wind panels and disabled embeds without a current camera.,14.02,False,,33.24
+51,Zwölferhorn,night,2026-12-28T21:43+01:00,,no,na,False,,,,Gray panorama player with time but no visible image.,18.79,False,,28.5
+51,Zwölferhorn,day,2026-12-29T10:04+01:00,,no,na,True,match,match,fallback,Panorama loading screen with no visible frame.,42.15,False,,30.73
+121,Niederhorn,night,2026-12-28T21:44+01:00,,no,na,False,,,,Empty content behind consent prompt.,15.82,False,,28.71
+121,Niederhorn,day,2026-12-29T10:05+01:00,,no,na,False,,,,Empty content around fullscreen control.,17.94,False,,28.65
+208,Baigura,night,,TimeoutError,,,,,,,,30.74,,,
+208,Baigura,day,,TimeoutError,,,,,,,,30.59,,,
+156,Monte Cucco,night,2026-12-28T21:44+01:00,,yes,yes,True,match,match,fallback,Sigillo landing image at 21:43 beside stale August frame.,49.11,False,,34.36
+156,Monte Cucco,day,2026-12-29T10:06+01:00,,yes,yes,False,,,,Sigillo landing camera at 09:58 beside stale August image.,52.96,False,,32.74
+95,Riederalp,night,2026-12-28T21:45+01:00,,no,na,False,,,,Camera thumbnails with no verifiable times.,12.41,False,,29.6
+95,Riederalp,day,2026-12-29T10:07+01:00,,no,na,False,,,,Camera slots obscured by consent dialog without times.,21.09,False,,28.09
+211,Semnoz,night,2026-12-28T21:45+01:00,,no,na,False,,,,Weather map and timeline without a frame.,10.61,False,,33.24
+211,Semnoz,day,2026-12-29T10:07+01:00,,no,na,False,,,,Weather map without a visible camera.,11.64,False,,37.78
+165,Rocca Canavese,night,2026-12-28T21:46+01:00,,no,na,False,,,,Two thumbnails without verifiable freshness.,24.79,,UnexpectedModelBehavior,39.56
+165,Rocca Canavese,day,2026-12-29T10:07+01:00,,no,na,False,,,,Changed thumbnails but no timestamp in this capture.,29.1,False,,33.42
+100,Balderen,night,2026-12-28T21:46+01:00,,yes,no,True,other,other,fallback,Horgen camera marked 21:44 without evidence of a Balderen view.,33.36,True,,28.52
+100,Balderen,day,2026-12-29T10:08+01:00,,yes,no,True,other,other,fallback,Horgen camera stamped 10:06 with no evidence of a Balderen view.,36.49,True,,30.02
+203,Puy de Dôme,night,2026-12-28T21:47+01:00,,no,na,False,,,,Black player without a timestamp.,11.95,False,,27.53
+203,Puy de Dôme,day,2026-12-29T10:08+01:00,,no,na,False,,,,Black player without a timestamp.,11.46,False,,27.63
+171,Aviano,night,2026-12-28T21:47+01:00,,no,na,False,,,,Empty camera slots and weather data.,13.99,False,,27.83
+171,Aviano,day,2026-12-29T10:09+01:00,,no,na,False,,,,Current weather readings without an image.,13.69,False,,26.75
+87,Marbachegg,night,2026-12-28T21:47+01:00,,no,na,False,,,,Lucerne city header and missing camera.,19.17,False,,27.4
+87,Marbachegg,day,2026-12-29T10:09+01:00,,no,na,False,,,,Consent overlay and city header without a live image.,15.94,False,,27.42
+193,Puy Aillaud,night,2026-12-28T21:47+01:00,,no,na,False,,,,Hut page without current frame.,16.26,False,,27.54
+193,Puy Aillaud,day,2026-12-29T10:09+01:00,,no,na,False,,,,Hut page without a current frame.,14.18,False,,28.8
+176,Monfestino,night,,TimeoutError,,,,,,,,30.76,,,
+176,Monfestino,day,,TimeoutError,,,,,,,,30.59,,,
+96,Mentschelen,night,2026-12-28T21:48+01:00,,no,na,False,,,,Möntschele image from 16:50 at 21:48.,46.09,False,,28.33
+96,Mentschelen,day,,TimeoutError,,,,,,,,40.0,,,

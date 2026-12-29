@@ -1,0 +1,248 @@
+[
+  {
+    "site_id": 46,
+    "name": "Radsberg",
+    "country": "AT",
+    "aliases": [
+      "Radsberg",
+      "Radsberg"
+    ],
+    "url": "https://kgfc.org/"
+  },
+  {
+    "site_id": 116,
+    "name": "Grandvillard",
+    "country": "CH",
+    "aliases": [
+      "Lévanchy",
+      "Merlas",
+      "Grandvillard"
+    ],
+    "url": "https://www.anemos-parapente.ch/webcam-gruyere-region/"
+  },
+  {
+    "site_id": 218,
+    "name": "Vérel",
+    "country": "FR",
+    "aliases": [
+      "Vérel",
+      "Verel"
+    ],
+    "url": "https://www.windy.com/-Webcams-Les-Deserts-Les-Deserts:-Worden-Savoie-Grand-Revard/webcams/1295053081?45.646,6.003,5"
+  },
+  {
+    "site_id": 137,
+    "name": "Gemona",
+    "country": "IT",
+    "aliases": [
+      "Garzette",
+      "Monte Quarnan",
+      "Gemona"
+    ],
+    "url": "https://visitgemona.com/enjoy/volo/"
+  },
+  {
+    "site_id": 81,
+    "name": "Andrzejowka",
+    "country": "PL",
+    "aliases": [
+      "Andrzejówka",
+      "Andrzejowka"
+    ],
+    "url": "https://www.andrzejowka.eu/kamera/"
+  },
+  {
+    "site_id": 28,
+    "name": "Martinské hole",
+    "country": "SK",
+    "aliases": [
+      "Martinské hole"
+    ],
+    "url": "https://www.martinky.com/#"
+  },
+  {
+    "site_id": 54,
+    "name": "Schmittenhöhe",
+    "country": "AT",
+    "aliases": [
+      "Schmittenhöhe"
+    ],
+    "url": "https://www.schmitten.at/de/Service/Webcams"
+  },
+  {
+    "site_id": 93,
+    "name": "Fanas",
+    "country": "CH",
+    "aliases": [
+      "Aldur",
+      "Eggli",
+      "Fanas oberhalb Eggli",
+      "Hoereli",
+      "Sassauna",
+      "Stelli",
+      "Fanas"
+    ],
+    "url": "https://ortschaft.fanas.ch/webcam/"
+  },
+  {
+    "site_id": 201,
+    "name": "St. Vincent Les Forts",
+    "country": "FR",
+    "aliases": [
+      "St. Vincent Les Forts"
+    ],
+    "url": "https://spvl.fr/"
+  },
+  {
+    "site_id": 151,
+    "name": "Gas Monte Belpo",
+    "country": "IT",
+    "aliases": [
+      "Monte Belpo"
+    ],
+    "url": "https://www.vololiberoscaligero.org/it/volo/webcam/"
+  },
+  {
+    "site_id": 51,
+    "name": "Zwölferhorn",
+    "country": "AT",
+    "aliases": [
+      "Zwölferhorn",
+      "Zwölferhorn"
+    ],
+    "url": "https://www.zwoelferhorn.at/webcam/"
+  },
+  {
+    "site_id": 121,
+    "name": "Niederhorn",
+    "country": "CH",
+    "aliases": [
+      "Niederhorn",
+      "Niederhorn"
+    ],
+    "url": "https://www.niederhorn.ch/en/webcam"
+  },
+  {
+    "site_id": 208,
+    "name": "Baigura",
+    "country": "FR",
+    "aliases": [
+      "Baigura",
+      "Baigura"
+    ],
+    "url": "https://camera-baigura.communaute-paysbasque.fr/axis-cgi/jpg/image.cgi"
+  },
+  {
+    "site_id": 156,
+    "name": "Monte Cucco",
+    "country": "IT",
+    "aliases": [
+      "Monte Cucco",
+      "Monte Cucco"
+    ],
+    "url": "https://www.vololiberomontecucco.it/vlmc/index.php/it/meteo/sint-wind-pi-cucco"
+  },
+  {
+    "site_id": 95,
+    "name": "Riederalp",
+    "country": "CH",
+    "aliases": [
+      "Riederalp",
+      "Riederalp"
+    ],
+    "url": "https://www.aletscharena.ch/hier-jetzt/live/webcams"
+  },
+  {
+    "site_id": 211,
+    "name": "Semnoz",
+    "country": "FR",
+    "aliases": [
+      "Semnoz",
+      "Semnoz"
+    ],
+    "url": "https://www.windy.com/-Webcams-Talloires-Montmin-Talloires-Montmin:-Baie-de-Talloires-Talloires-Lake-Annecy-Annecy/webcams/1226929566?45.840,6.211,5"
+  },
+  {
+    "site_id": 165,
+    "name": "Rocca Canavese",
+    "country": "IT",
+    "aliases": [
+      "Rocca Canavese"
+    ],
+    "url": "https://www.comune.roccacanavese.to.it/it-it/vivere-il-comune/webcam"
+  },
+  {
+    "site_id": 100,
+    "name": "Balderen",
+    "country": "CH",
+    "aliases": [
+      "Balderen",
+      "Balderen"
+    ],
+    "url": "https://magiclift.ch/cam/"
+  },
+  {
+    "site_id": 203,
+    "name": "Puy de Dôme",
+    "country": "FR",
+    "aliases": [
+      "Puy de Dôme",
+      "Puy de Dôme"
+    ],
+    "url": "https://www.freedom-parapente.fr/webcam-puy-de-dome"
+  },
+  {
+    "site_id": 171,
+    "name": "Aviano",
+    "country": "IT",
+    "aliases": [
+      "Antenne Castaldia",
+      "Bornass",
+      "Roccioni",
+      "Aviano"
+    ],
+    "url": "https://www.parapendioaviano.it/meteo/"
+  },
+  {
+    "site_id": 87,
+    "name": "Marbachegg",
+    "country": "CH",
+    "aliases": [
+      "Marbachegg",
+      "Marbachegg"
+    ],
+    "url": "https://www.luzern.com/de/informieren/planung/wetter-webcams"
+  },
+  {
+    "site_id": 193,
+    "name": "Puy Aillaud",
+    "country": "FR",
+    "aliases": [
+      "Les Alpages",
+      "Mont Pelvoux",
+      "Puy Aillaud",
+      "Puy Aillaud"
+    ],
+    "url": "https://chaletleychauda.ffcam.fr/home.html"
+  },
+  {
+    "site_id": 176,
+    "name": "Monfestino",
+    "country": "IT",
+    "aliases": [
+      "Monfestino",
+      "Monfestino"
+    ],
+    "url": "http://monfestinowebcam1.infinityfreeapp.com/last_hour.php?i=1"
+  },
+  {
+    "site_id": 96,
+    "name": "Mentschelen",
+    "country": "CH",
+    "aliases": [
+      "Mentschelen",
+      "Mentschelen"
+    ],
+    "url": "https://www.pdcs.ch/fluggebiet/moentschelen/webcam/"
+  }
+]

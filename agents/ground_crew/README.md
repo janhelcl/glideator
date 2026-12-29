@@ -174,6 +174,25 @@ poetry run python -m ground_crew.eval_resource_locations
 poetry run python -m ground_crew.eval_recovery_report
 ```
 
+### Compare daytime and nighttime webcam checks
+
+The [paired benchmark](outputs/eval-daylight.md) reuses the same 24 links.
+The night window runs from 20:00 until 05:00 and the day window from
+10:00 until 15:00, Berlin time. Run each pass once during its window with
+a headed display, local Qwen and read-only access to the site metadata.
+The full-resolution replay uses the saved screenshots without new visits.
+
+```bash
+poetry run python -m ground_crew.eval_daylight night
+poetry run python -m ground_crew.eval_daylight day
+poetry run python -m ground_crew.eval_daylight_full
+poetry run python -m ground_crew.eval_daylight_report
+```
+
+These commands reuse checkpoints in `outputs/eval/daylight`. Preserve the
+old directory separately before another trial. The report requires manual
+labels in `outputs/daylight-review.csv` matching the new capture times.
+
 ### Check one live resource against a site
 
 The experimental command reads site metadata from the configured database.
