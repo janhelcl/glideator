@@ -32,7 +32,7 @@ class SiteSnapshot(BaseModel):
     meteostation_urls: list[str]
 
 
-def snapshot(engine, selected):
+def snapshot(engine, selected, *, published=None):
     sites = get_sites(engine).to_dict("records")
     if selected:
         sites = [s for s in sites if s["site_id"] in selected]
@@ -41,11 +41,11 @@ def snapshot(engine, selected):
     spots = load_spots(engine, {s["site_id"] for s in sites})
     for site in sites:
         key = site["site_id"]
-        saved = fetch_site_resources(engine, key)
+        saved = fetch_site_resources(engine, key) if published is None else published.get(key, {})
         site["spots"] = [dict(spot) for spot in spots[key]]
         site["aliases"] = list(dict.fromkeys(site["aliases"]))
         for feature in JUDGES:
-            site[feature + "_urls"] = saved[feature + "_urls"]
+            site[feature + "_urls"] = saved.get(feature + "_urls", [])
     return sites
 
 

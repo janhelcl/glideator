@@ -46,11 +46,16 @@ console = Console()
 @app.command("resource-snapshot")
 def resource_snapshot(
     output: Path, site: Optional[List[int]] = typer.Option(None, "--site", help="Repeat to limit sites."),
+    resources: Optional[Path] = typer.Option(None, "--resources", exists=True, dir_okay=False),
 ):
     """Export the catalog, spots and current links for a separate maintenance worker."""
     from .maintenance import snapshot
 
-    sites = snapshot(get_engine(), site)
+    from .release import resources as read_resources
+
+    if resources and resources.resolve() == output.resolve():
+        raise typer.BadParameter("Keep the backend export separate from the snapshot")
+    sites = snapshot(get_engine(), site, published=read_resources(resources) if resources else None)
     output.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(sites, ensure_ascii=False, indent=2, allow_nan=False)
     with NamedTemporaryFile("w", dir=output.parent, delete=False) as stream:
@@ -88,6 +93,29 @@ def maintain_resources(
                     print(line, file=stream, flush=True)
 
     asyncio.run(run())
+
+
+@app.command("review-resources")
+def review_resources(state: Path = typer.Option(..., "--state", exists=True, file_okay=False)):
+    """Print an unsigned review list of live candidates from open jobs."""
+    from .release import review_list
+
+    typer.echo(json.dumps(list(review_list(state)), ensure_ascii=False, indent=2))
+
+
+@app.command("stage-resources")
+def stage_resources(
+    base: Path, approvals: Path, output: Path,
+    state: Path = typer.Option(..., "--state", exists=True, file_okay=False),
+):
+    """Build a new backend export with only the explicitly reviewed changes."""
+    from .release import stage
+
+    try:
+        count = asyncio.run(stage(state, base, approvals, output))
+    except (ValueError, KeyError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(f"Staged {count} changes in {output}")
 
 
 @app.command("check-launch")

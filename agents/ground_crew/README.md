@@ -17,6 +17,13 @@ options to include the full catalog, including launches with no runs.
 poetry run ground-crew resource-snapshot outputs/maintenance/sites.json --site 25 --site 46
 ```
 
+When the backend serves its packaged JSON, pass
+`--resources ../../backend/app/data/site_resources.json` to `resource-snapshot`
+or supply the active custom export. This reads the launch catalog and spots
+from PostgreSQL and the links from the supplied file. Without this option,
+links come from the extraction tables. A fresh database export alone omits
+any changes staged only in JSON.
+
 Refresh the snapshot before each pass. It contains site metadata, takeoff
 and landing coordinates and the current resource URLs. The input is separate
 from the older site resources export, which can omit unsearched sites.
@@ -112,6 +119,41 @@ and feature, location results, pending jobs and completed reports.
 After a crash, completed checks retain their due times. An interrupted search
 may run again and leave an incomplete evidence directory. No automated
 publication, deletion or cleanup is enabled.
+
+### 4. Review and stage a backend release
+
+Run on the trusted host with the complete active backend export. The review
+command lists live candidates from the latest search for each open job
+with local evidence captured in the last 24 hours. That window is a pilot
+default. It does not extend the two-hour freshness test at capture time.
+
+```bash
+state=outputs/maintenance/state
+poetry run ground-crew review-resources --state "$state" > outputs/maintenance/draft.json
+```
+
+Inspect `$state/searches/<search>/report.json`, `<rank>.jpg` and
+`<rank>.page` for each candidate. Verify the destination, timestamps,
+location and usefulness, especially when overriding a location verdict.
+Copy only selected entries into a new JSON array in
+`outputs/maintenance/approved.json`. Choose at most one per site and
+feature. Fill in `reviewer` and `note`, and set `approved` to true.
+Leave `replace` null to append a link, or set it to the exact URL from
+`previous` to replace in place. Keep all other fields unchanged.
+Preserve the approvals alongside the release. They are operator records,
+not authentication. Limit write access to trusted reviewers.
+
+```bash
+poetry run ground-crew stage-resources ../../backend/app/data/site_resources.json \
+  outputs/maintenance/approved.json outputs/maintenance/release.json --state "$state"
+```
+
+Staging checks the active job, candidate, evidence, URL destinations and
+previous feature links. It creates a new file without overwriting an
+existing release. It does not deploy, modify PostgreSQL or close jobs.
+Check the diff before using the file as the next packaged export or via
+`SITE_RESOURCES_JSON_PATH`. Retain the previous file for rollback. Use the
+deployed file in the next snapshot so the audit sees the reviewed URLs.
 
 ## Browser Use 1.0 and model selection
 
