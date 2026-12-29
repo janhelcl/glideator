@@ -8,8 +8,12 @@ state=$2
 resources=$3
 limit=$4
 shift 4
-[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Supply a search limit and site IDs" >&2; exit 2; }
+[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Supply a search limit and either --all or site IDs" >&2; exit 2; }
 sites=()
+# An unfiltered resource-snapshot includes launches without any extraction history.
+if [[ $# == 1 && $1 == --all ]]; then
+    shift
+fi
 for id in "$@"; do
     [[ $id =~ ^[1-9][0-9]*$ ]] || exit 2
     sites+=(--site "$id")

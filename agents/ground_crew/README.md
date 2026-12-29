@@ -164,12 +164,14 @@ the snapshot subprocess. The maintenance subprocess gets a clean
 environment with dotenv disabled. Docker and the local Qwen server must
 already be available. Run `worker/build` before the first installation.
 
-Install with an explicit list of site IDs. Reinstall to change scope,
+Use `--all` to refresh the entire catalog on each pass, including new
+launches and sites without published links. To restrict the scope, replace
+`--all` with space-separated site IDs. Reinstall to change scope,
 the resource file or the per-pass search limit. The service uses the
 current checkout and Poetry environment, so reinstall after moving them.
 
 ```bash
-worker/install-timer 3 11 38 77 85 93 156 185
+worker/install-timer --all
 systemctl --user start --no-block ground-crew.service
 systemctl --user list-timers ground-crew.timer
 journalctl --user -u ground-crew.service -n 30
@@ -178,8 +180,10 @@ journalctl --user -u ground-crew.service -n 30
 The default is two searches per pass. Set `GROUND_CREW_SEARCH_LIMIT=0`
 during installation for audit only. Set `GROUND_CREW_RESOURCES` to an
 absolute path during installation if the active backend serves a different
-export. Keep work scoped to reviewed sites. The limit does not cap due
-link checks. There is no browser fallback when Docker is unavailable.
+export. The search limit does not cap due
+link checks. Full catalog audits can take several hours. While a pass is
+active, systemd skips overlapping starts. The next hourly activation after
+completion reuses saved observations and continues the discovery queue. There is no browser fallback when Docker is unavailable.
 
 State lives in `$XDG_STATE_HOME/ground-crew` or
 `~/.local/state/ground-crew`. Pass this path as `--state` to the review

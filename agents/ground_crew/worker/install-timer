@@ -6,8 +6,10 @@ units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ground-crew
 resources=$(realpath -e "${GROUND_CREW_RESOURCES:-../../backend/app/data/site_resources.json}")
 limit=${GROUND_CREW_SEARCH_LIMIT:-2}
-[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Usage: worker/install-timer SITE_ID ..." >&2; exit 2; }
-for id in "$@"; do [[ $id =~ ^[1-9][0-9]*$ ]] || exit 2; done
+[[ $limit =~ ^[0-9]+$ && $# -gt 0 ]] || { echo "Usage: worker/install-timer --all | SITE_ID ..." >&2; exit 2; }
+if [[ $# != 1 || $1 != --all ]]; then
+    for id in "$@"; do [[ $id =~ ^[1-9][0-9]*$ ]] || exit 2; done
+fi
 for path in "$PWD" "$state" "$cli" "$resources"; do
     [[ $path =~ ^/[a-zA-Z0-9_./+\ -]+$ ]] || { echo "Unsupported systemd path" >&2; exit 2; }
 done

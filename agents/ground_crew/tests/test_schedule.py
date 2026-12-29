@@ -73,7 +73,18 @@ if sys.argv[1] == "resource-snapshot":
         self.assertEqual(self.invoke("3").returncode, 0)
         self.assertEqual(self.calls()[-1][0][0], "maintain")
 
-    def test_requires_explicit_sites_and_excludes_overlap(self):
+    def test_full_catalog_refresh_omits_site_filter(self):
+        run = self.invoke("--all")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        snapshot, maintenance = self.calls()
+        self.assertEqual(snapshot[0], ["resource-snapshot", str(self.state / "sites.json"),
+                                       "--resources", str(self.root / "resources.json")])
+        self.assertIn("--isolated", maintenance[0])
+        self.assertEqual(maintenance[0][maintenance[0].index("--discover") + 1], "2")
+
+    def test_requires_explicit_scope_and_excludes_overlap(self):
+        self.assertNotEqual(self.invoke("--all", "3").returncode, 0)
+        self.assertNotEqual(self.invoke("3", "--all").returncode, 0)
         self.assertNotEqual(self.invoke().returncode, 0)
         self.assertNotEqual(self.invoke("bad").returncode, 0)
         self.state.mkdir()
