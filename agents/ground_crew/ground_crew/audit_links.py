@@ -22,7 +22,7 @@ def action(verdicts):
     return "review_stale"
 
 
-async def audit(sites, history=None):
+async def audit(sites, history=None, *, capture_fn=None):
     judges = {"meteostation": MeteostationJudge(), "webcam": WebcamJudge()}
     links = {}
     checks = {}
@@ -46,7 +46,7 @@ async def audit(sites, history=None):
         if not pending:
             continue
         try:
-            evidence = await capture(url)
+            evidence = await (capture_fn or capture)(url)
         except Exception:
             logging.exception("Capture failed for %s", url)
         else:

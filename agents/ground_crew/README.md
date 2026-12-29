@@ -23,19 +23,41 @@ from the older site resources export, which can omit unsearched sites.
 
 ### 2. Run a pass
 
-Use a dedicated Linux worker with headed Chromium, local vision Qwen and
-persistent local storage. Give it the snapshot and explicit model settings.
-The worker disables dotenv loading. Keep database credentials, other secrets
-and private files out of the worker. Browser Use can run model-generated
-Python. Before unattended operation, isolate the process and filesystem
-and enforce network egress controls including redirects, embedded content
-and private addresses. The search-domain allowlist and initial candidate
-URL check alone cannot provide this isolation.
+Run on a dedicated Linux machine as a non-root user with local Docker,
+persistent state storage and the local vision model `qwen4-35b-a3b-local`
+on `127.0.0.1:11435/v1`. Use the default Qwen settings for the host judges.
+Build from a clean, trusted Poetry environment on Ubuntu 24.04 x86-64 with
+Python 3.12. The build copies installed packages and Playwright Chromium
+into a local image. Rebuild after code or dependency changes.
 
 ```bash
-poetry run ground-crew maintain outputs/maintenance/sites.json \
+poetry install
+poetry run playwright install chromium
+worker/build
+poetry run ground-crew maintain outputs/maintenance/sites.json --isolated \
   --state outputs/maintenance/state --events outputs/maintenance/events.jsonl
 ```
+
+With `--isolated`, each search and each capture gets a fresh read-only
+container with its own Xvfb display, temporary storage and loopback network.
+Only a directory of relay sockets is mounted. Search receives a name, country,
+aliases, feature and query. Its relays allow DuckDuckGo and Seznam search
+hosts and local Qwen chat completions. Capture receives one URL and has
+only the web relay. The host resolves destinations and connects to public
+IPv4 addresses on TCP ports 80 and 443. This also applies to redirects and
+embedded resources. IPv6-only sites and pages requiring other ports can fail.
+The host owns the history, evidence, queue and tool-free vision judges.
+
+Browser Use can run model-generated Python. Chromium runs without its own
+sandbox inside Docker. Keep this machine separate from sensitive networks
+and secrets. The relay restricts destinations, but cannot inspect HTTPS
+traffic or prevent all abuse of public services. Treat worker output and
+logs as untrusted. A failed isolated action never retries in the host
+browser. Omitting `--isolated` retains the local development browser path.
+
+Run the real browser loopback denial test after building the image with
+`GROUND_CREW_DOCKER_TEST=1 poetry run python -m unittest discover -s tests -p test_isolated.py`.
+See [the isolated pilot](outputs/eval-isolated.md) for results and known limitations.
 
 The default checks due links and queues work. To run at most one supervised
 search in the pass, add `--discover 1`. Reuse the same state directory.

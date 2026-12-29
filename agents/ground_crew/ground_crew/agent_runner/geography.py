@@ -101,11 +101,11 @@ def assess(text, feature, attribution, spots, verdict):
     result = dict(location=verdict, reason="fallback")
     if feature == "webcam":
         # A directory can be centred on a different point from our launch.
-        if "webcams by distance" in text.casefold():
+        if subject == "directory" or "webcams by distance" in text.casefold():
             distances = re.findall(r"(\d+(?:\.\d+)?)\s*km\s*/\s*\d+°", text, re.I)
             if distances:
                 result["listed_min_km"] = min(map(float, distances))
-                return dict(result, location="review", reason="directory")
+            return dict(result, location="review", reason="directory")
         if subject == "traffic":
             return dict(result, location="review", reason="traffic")
     if subject != {"webcam": "camera", "meteostation": "instrument"}[feature]:

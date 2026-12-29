@@ -51,6 +51,12 @@ class GeographyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             distance_m(float("nan"), 0, 0, 0)
 
+    def test_webcam_directory_in_other_languages(self):
+        for text, distance in [("Webcams nach Entfernung 0.6 km / 251°", 0.6), ("Kamery", None)]:
+            result = assess(text, "webcam", {"subject": "directory"}, [], "match")
+            self.assertEqual(result["location"], "review")
+            self.assertEqual(result.get("listed_min_km"), distance)
+
     def test_non_resource_coordinates_and_fallback(self):
         for record in [dict(self.record, subject="directory"), dict(self.record, position="")]:
             self.assertEqual(assess(self.point, "meteostation", record, [self.spot], "other"),

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 from datetime import datetime, timedelta
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -57,7 +58,10 @@ async def capture(url: str, *, headed=True):
     if not host(url):
         raise ValueError("Expected an HTTP(S) URL")
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=not headed)
+        options = {}
+        if proxy := os.getenv("GROUND_CREW_PROXY"):
+            options["args"] = [f"--proxy-server={proxy}", "--proxy-bypass-list=<-loopback>"]
+        browser = await pw.chromium.launch(headless=not headed, **options)
         try:
             context = await browser.new_context(
                 viewport={"width": 1200, "height": 1800}, service_workers="block",

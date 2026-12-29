@@ -64,6 +64,7 @@ def maintain_resources(
     snapshot: Path = typer.Argument(..., exists=True, dir_okay=False),
     state: Path = typer.Option(..., "--state", file_okay=False),
     events: Optional[Path] = typer.Option(None, "--events", help="Append machine-readable JSON lines."),
+    isolated: bool = typer.Option(False, "--isolated", help="Run each browser action in disposable Docker."),
     discover: int = typer.Option(0, "--discover", min=0, help="Maximum supervised searches this pass."),
 ):
     """Audit due links, queue gaps and optionally search for replacements locally."""
@@ -80,7 +81,7 @@ def maintain_resources(
                 raise typer.BadParameter("Choose a separate events file")
             events.parent.mkdir(parents=True, exist_ok=True)
         with events.open("a") if events else nullcontext() as stream:
-            async for record in maintain(sites, state, discover):
+            async for record in maintain(sites, state, discover, isolated=isolated):
                 line = json.dumps(record, ensure_ascii=False)
                 typer.echo(line)
                 if stream:

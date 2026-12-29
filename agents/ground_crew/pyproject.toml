@@ -14,6 +14,7 @@ python-dotenv = "*"
 pandas = "*"
 tldextract = "*"
 httpx = "*"
+h11 = "^0.16.0"
 playwright = "*"  # remember: `playwright install chromium`
 browser-use = "1.0.12"
 pillow = "*"

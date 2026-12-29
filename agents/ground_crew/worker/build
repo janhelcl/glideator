@@ -1,0 +1,22 @@
+#!/bin/bash
+# Package the installed Linux Poetry environment without sending the repository to Docker.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cp worker/{Dockerfile,chrome,worker.py} "$stage/"
+export POETRY_KEYRING_ENABLED=false
+poetry run python -c 'import sys, platform
+if sys.version_info[:2] != (3, 12) or platform.machine() != "x86_64" or sys.platform != "linux":
+    sys.exit("Use Linux x86-64 with a Python 3.12 Poetry environment")'
+printf "%s\n" "**/__pycache__" "**/.env*" "**/*.pth" > "$stage/.dockerignore"
+packages=$(poetry run python -c 'import sysconfig;print(sysconfig.get_path("purelib"))')
+chrome=$(poetry run python -c 'from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    print(pw.chromium.executable_path)')
+mkdir -p "$stage/browsers" "$stage/ground_crew/agent_runner"
+cp -r "$(dirname "$(dirname "$chrome")")" "$stage/browsers/"
+cp -r "$packages" "$stage/packages"
+cp ground_crew/{__init__,queries,browser_search,discovery,jina,resource_search}.py "$stage/ground_crew/"
+cp ground_crew/agent_runner/*.py "$stage/ground_crew/agent_runner/"
+docker build -t ground-crew-browser:local "$stage"

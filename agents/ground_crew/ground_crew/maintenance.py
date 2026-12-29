@@ -102,9 +102,9 @@ async def check_destination(url):
         raise ValueError("Expected a public destination")
 
 
-async def verify(folder, rank, url, feature, site):
+async def verify(folder, rank, url, feature, site, *, browser=None):
     await check_destination(url)
-    page, image = await capture(url)
+    page, image = await (browser.capture if browser else capture)(url)
     (folder / f"{rank}.jpg").write_bytes(image)
     (folder / f"{rank}.page").write_text(json.dumps(page, ensure_ascii=False))
     result = dict(url=url, rank=rank, final_url=page["final_url"], captured=page["time"])
@@ -113,13 +113,13 @@ async def verify(folder, rank, url, feature, site):
     return result
 
 
-async def discover(folder, site, feature):
+async def discover(folder, site, feature, *, browser=None):
     target = {k: site[k] for k in ("name", "country", "aliases")}
     query = query_for(target, feature)
     report = dict(target=target, query=query, candidates=[], outcome="error")
     urls = []
     try:
-        result = await search(target, feature, query)
+        result = await (browser.search if browser else search)(target, feature, query)
         report["steps"] = result["steps"]
         if result["is_successful"]:
             urls = list(candidates(result))
@@ -141,7 +141,7 @@ async def discover(folder, site, feature):
         if source == "other_feature" and any(item.get("location") == "match" for item in items):
             break
         try:
-            item = await verify(folder, rank, url, feature, site)
+            item = await verify(folder, rank, url, feature, site, browser=browser)
         except Exception as exc:
             item = dict(rank=rank, url=url, error=type(exc).__name__)
         items.append(dict(item, source=source))
@@ -152,7 +152,11 @@ async def discover(folder, site, feature):
     return report
 
 
-async def maintain(sites, directory, limit):
+async def maintain(sites, directory, limit, *, isolated=False):
+    browser = None
+    if isolated:
+        from . import isolated as browser
+        await browser.preflight()
     if limit < 0:
         raise ValueError("Search limit cannot be negative")
     sites = [s.model_dump() for s in TypeAdapter(list[SiteSnapshot]).validate_python(sites)]
@@ -161,7 +165,7 @@ async def maintain(sites, directory, limit):
         raise ValueError("Expected a non-empty snapshot with unique site IDs")
     with worker(directory) as history:
         db = history.db
-        async for row in audit(sites, history):
+        async for row in audit(sites, history, capture_fn=browser.capture if browser else None):
             reconcile(db, row)
             yield dict(event="audit", **row)
         jobs = db.execute("""
@@ -174,7 +178,7 @@ async def maintain(sites, directory, limit):
             run = uuid4().hex
             folder = directory / "searches" / run
             folder.mkdir(parents=True)
-            report = await discover(folder, by_id[key], feature)
+            report = await discover(folder, by_id[key], feature, browser=browser)
             report.update(id=run, site_id=key, feature=feature, reason=reason)
             encoded = json.dumps(report, ensure_ascii=False)
             (folder / "report.json").write_text(encoded)
