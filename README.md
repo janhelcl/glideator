@@ -28,6 +28,21 @@ The project is currently in **public beta** and available at [parra-glideator.co
 
 ## Repository Structure
 
+The forecast worker uses the [Glideator XC library](backend/xc/README.md).
+The [public Hugging Face model](https://huggingface.co/janhelcl/glideator-xc)
+includes the weights, 248 launch sites and an example weather profile.
+From the repository root, install the package with `python -m pip install './backend/xc[gfs]'`.
+
+```python
+from glideator_xc import XCModel
+
+model = XCModel.from_pretrained("janhelcl/glideator-xc")
+print(model.predict_batch(model.example_weather()))
+print(model.forecast(site_id=1, date="tomorrow"))
+```
+
+See the [release checklist](backend/xc/RELEASING.md) to build a local snapshot.
+
 ~~~
 docker-compose.dev.yml   Local dev stack (API, Postgres, Redis, Celery, frontend)
 agents/      Ground Crew (site discovery & resources), Chat assistant

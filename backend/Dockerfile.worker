@@ -10,11 +10,12 @@ RUN apt-get update && apt-get install -y \
 
 COPY requirements-worker.txt ./requirements-worker.txt
 COPY packages/ ./packages/
+COPY xc/ ./xc/
 
 RUN pip install --upgrade pip \
  && pip install --no-cache-dir ./packages/gfs-*.whl \
  && pip install --no-cache-dir ./packages/net-*.whl \
- && pip install --no-cache-dir -r requirements-worker.txt
+ && pip install --no-cache-dir -r requirements-worker.txt ./xc
 
 COPY . .
 

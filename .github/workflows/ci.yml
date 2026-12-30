@@ -68,8 +68,8 @@ jobs:
 
       - name: Test GFS discovery and worker with the deployed wheels
         run: |
-          pip install -r requirements-worker.txt packages/*.whl
-          python -m pytest -q tests/test_gfs_worker.py
+          pip install -r requirements-worker.txt packages/*.whl ./xc
+          PYTHONPATH=xc python -m pytest -q tests/test_gfs_worker.py xc/tests
           python -m pytest -q ../gfs/tests/test_cycles.py ../gfs/tests/test_grib_cleanup.py
 
   ml:

@@ -11,3 +11,6 @@ __pycache__
 # Do not ignore data and models directories
 !data/
 !models/
+xc/dist/
+xc/build/
+xc/*.egg-info/

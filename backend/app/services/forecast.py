@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 import json
 
@@ -11,9 +12,8 @@ from sqlalchemy import delete, func, select
 from .. import crud, schemas, models
 from .gfs_schedule import METRICS
 import gfs.fetch
-import net.io
-import net.preprocessing as preprocessing
-from gfs.constants import HPA_LVLS
+from glideator_xc import XCModel
+from gfs.constants import HPA_LVLS, SCHEMA
 
 
 logger = logging.getLogger(__name__)
@@ -120,23 +120,18 @@ def join_forecasts(forecasts):
     return joined
 
 
+@lru_cache(maxsize=1)
+def _xc_model():
+    # Keep one local CPU session per worker process. Forecasting needs no Hub access.
+    return XCModel(MODEL_PATH, pd.read_csv(BASE_DIR / "data/sites.csv"), SCHEMA)
+
+
 async def get_and_save_predictions(db, joined_forecasts, computed_at, gfs_forecast_at):
-    # prepare data
-    sites = (
-        await fetch_sites(db)
-    ).set_index(['lat_gfs', 'lon_gfs'])
-    full_data = preprocessing.add_date_features(joined_forecasts.join(sites), date_col='ref_time')
-    # score using ONNX
-    predictions = net.io.score_onnx(
-        onnx_path=str(MODEL_PATH),
-        full_df=full_data, 
-        weather_features=WEATHER_FEATURES, 
-        site_features=SITE_FEATURES, 
-        date_features=DATE_FEATURES, 
-        site_id_col=SITE_ID, 
-        date_col='ref_time',
-        output_mode='records'
-    )
+    sites = (await fetch_sites(db)).set_index(['lat_gfs', 'lon_gfs'])
+    full_data = joined_forecasts.join(sites)
+    full_data["date"] = full_data["ref_time"]
+    scores = _xc_model().predict_wide(full_data)
+    predictions = scores.melt(id_vars=["site_id", "date"]).to_records(index=False).tolist()
     target = joined_forecasts['ref_time'].iloc[0].date()
     expected = {(site_id, target, metric) for site_id in sites['site_id'] for metric in METRICS}
     if not expected or len(predictions) != len(expected) or {
