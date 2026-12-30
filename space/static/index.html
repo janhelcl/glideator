@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>XC simulator · Glideator</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="37" height="32" viewBox="0 0 42 36" aria-hidden="true">
+          <path fill="#057c78" d="M1 22C2 4 25-4 41 9 25 6 11 12 1 22Z" />
+          <path fill="#fa7349" d="M5 25C16 14 29 10 41 11 24 16 21 21 16 30Z" />
+          <path fill="#103543" d="m20 31 9-10-4 12z" /></svg
+        >Glideator <b>XC</b>
+      </div>
+      <nav>
+        <button id="about">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 16v-5M12 8h.01" /></svg
+          >How it works</button
+        ><a
+          target="_blank"
+          rel="noopener"
+          href="https://huggingface.co/janhelcl/glideator-xc"
+          >Model card
+          <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>XC simulator</h1>
+        <p>
+          Change the weather on a past day and see how the odds of a
+          cross-country flight shift.
+        </p>
+      </section>
+      <div class="row heading">
+        <h2>Choose a day</h2>
+        <span class="sub">Archived GFS weather · 2025</span>
+      </div>
+      <div id="days" role="group" aria-label="Archived weather scenarios"></div>
+      <div class="panels">
+        <section class="panel knobs">
+          <div class="row">
+            <h2>Adjust weather</h2>
+            <button id="reset">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg
+              >Reset
+            </button>
+          </div>
+          <div class="sub" id="status" role="status">
+            Loading the model in your browser…
+          </div>
+          <fieldset
+            id="controls"
+            disabled
+            aria-label="Simulated weather"
+          ></fieldset>
+        </section>
+        <section class="panel prediction">
+          <div class="row">
+            <h2>XC probability</h2>
+            <label
+              ><span class="sr">XC threshold</span
+              ><select id="target"></select
+            ></label>
+          </div>
+          <div class="sub" id="meaning"></div>
+          <div class="stats" aria-live="polite">
+            <strong id="score">–</strong><span id="delta"></span>
+          </div>
+          <div class="row key">
+            <div><i></i>Simulation</div>
+            <div><i></i>Original <b id="original"></b></div>
+          </div>
+          <div id="chart"></div>
+          <div class="axis">XC points</div>
+        </section>
+      </div>
+
+      <details>
+        <summary>Explore the original weather data</summary>
+        <div id="data"></div>
+        <button id="download">Download original CSV ↓</button>
+      </details>
+    </main>
+    <footer>
+      <span
+        >Historical simulation only. Never use it to decide whether to
+        fly.</span
+      ><a href="https://www.parra-glideator.com/" target="_blank" rel="noopener"
+        >Visit Parra Glideator ↗</a
+      >
+    </footer>
+    <dialog id="guide" aria-labelledby="guidetitle">
+      <div class="row">
+        <h2 id="guidetitle">How it works</h2>
+        <form method="dialog"><button aria-label="Close">✕</button></form>
+      </div>
+      <p>
+        Choose an archived day and move a slider. Select a point on the curve to
+        explore a different score threshold. Reset restores the original
+        weather.
+      </p>
+      <h3>What does XC50 mean?</h3>
+      <p>
+        The model estimates the chance that at least one recorded flight from
+        this launch exceeded 50 XC points that day. XC points are a scoring
+        measure, not kilometres. XC0 means a positive score. The model also
+        reflects how often people fly and log their flights.
+      </p>
+      <h3>What changes?</h3>
+      <p>
+        The starting values come from NOAA GFS grid cells at 09, 12 and 15 UTC.
+        They are historical model fields, not measurements at launch. Each
+        slider displays the noon value. Adjustments affect all three snapshots.
+      </p>
+      <ul>
+        <li>
+          <b>Wind speed</b> scales wind vectors at every level and surface gusts
+          by the same factor.
+        </li>
+        <li>
+          <b>Wind direction</b> rotates every wind vector by the same angle. The
+          bearing shows where the wind comes from.
+        </li>
+        <li>
+          <b>Temperature</b> shifts air temperature at 2, 80 and 100 m above
+          ground. Dew point stays fixed unless it would exceed the new
+          temperature.
+        </li>
+        <li>
+          <b>Humidity</b> shifts relative humidity at all 13 pressure levels by
+          the same number of percentage points, limited to 0–100%.
+        </li>
+      </ul>
+      <p>
+        Site, date and other inputs stay fixed. These edits test model
+        sensitivity and may produce physically inconsistent conditions. The
+        dashed curve is the original model estimate, not the actual flight
+        outcome. Each threshold is predicted independently.
+      </p>
+      <p>
+        All calculations run locally in your browser using Glideator XC 1.0.0.
+        No live forecasts are loaded.
+      </p>
+    </dialog>
+  </body>
+</html>
