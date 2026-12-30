@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glideator-xc"
+version = "1.0.0"
+description = "Site-level cross-country paragliding forecasts from GFS weather profiles"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pandas>=2.2", "onnxruntime>=1.19", "huggingface_hub>=0.26"]
+
+[project.optional-dependencies]
+gfs = ["cfgrib>=0.9.14", "xarray>=2024.9", "requests>=2.32"]
+
+[tool.setuptools]
+packages = ["glideator_xc"]
