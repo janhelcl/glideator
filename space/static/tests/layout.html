@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Glideator XC layout checks</title>
+  <style>
+    body { font: 14px system-ui; margin: 12px; background: #e7e7e7 }
+    main { display: flex; flex-wrap: wrap; gap: 12px }
+    iframe { display: block; border: 0; margin-top: 6px }
+  </style>
+  <main></main>
+  <script>
+    // Serve from the Space root. Compare the live simulator at common widths.
+    for (const width of [320, 390, 540, 701, 840, 1280]) {
+      const section = document.createElement('section');
+      const status = document.createElement('strong');
+      const frame = document.createElement('iframe');
+      frame.title = width + ' px';
+      frame.width = width;
+      frame.height = 1080;
+      frame.src = '../index.html';
+      frame.onload = async () => {
+        const doc = frame.contentDocument;
+        await doc.fonts.ready;
+        const check = () => {
+          const overflow = doc.documentElement.scrollWidth > width;
+          status.textContent = frame.title + (overflow ? ' • horizontal overflow' : ' • fits');
+        };
+        new ResizeObserver(check).observe(doc.body);
+        check();
+      };
+      section.append(status, frame);
+      document.querySelector('main').append(section);
+    }
+  </script>
+</html>

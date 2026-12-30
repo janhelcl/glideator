@@ -4,17 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>XC simulator · Glideator</title>
+    <link rel="icon" href="assets/favicon.svg" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <header>
       <div class="brand">
-        <svg width="37" height="32" viewBox="0 0 42 36" aria-hidden="true">
-          <path fill="#057c78" d="M1 22C2 4 25-4 41 9 25 6 11 12 1 22Z" />
-          <path fill="#fa7349" d="M5 25C16 14 29 10 41 11 24 16 21 21 16 30Z" />
-          <path fill="#103543" d="m20 31 9-10-4 12z" /></svg
-        >Glideator <b>XC</b>
+        <img src="assets/signet.svg" alt="" width="47" height="47" />
+        Glideator XC
       </div>
       <nav>
         <button id="about">
@@ -33,21 +31,21 @@
     </header>
     <main>
       <section class="hero">
-        <h1>XC simulator</h1>
-        <p>
-          Change the weather on a past day and see how the odds of a
-          cross-country flight shift.
-        </p>
+        <div>
+          <h1>XC <em>simulator</em><span>.</span></h1>
+          <p>Change the weather on a past day and see how the odds of a cross-country flight shift.</p>
+        </div>
+        <img src="assets/weather.webp" alt="" width="1280" height="640" fetchpriority="high" />
       </section>
       <div class="row heading">
-        <h2>Choose a day</h2>
-        <span class="sub">Archived GFS weather · 2025</span>
+        <h2><span aria-hidden="true">01</span>Choose a day</h2>
+        <span class="sub">GFS archive · 2025</span>
       </div>
       <div id="days" role="group" aria-label="Archived weather scenarios"></div>
       <div class="panels">
         <section class="panel knobs">
           <div class="row">
-            <h2>Adjust weather</h2>
+            <h2><span aria-hidden="true">02</span>Adjust weather</h2>
             <button id="reset">
               <svg viewBox="0 0 24 24">
                 <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg
@@ -65,7 +63,7 @@
         </section>
         <section class="panel prediction">
           <div class="row">
-            <h2>XC probability</h2>
+            <h2><span aria-hidden="true">03</span>XC probability</h2>
             <label
               ><span class="sr">XC threshold</span
               ><select id="target"></select
@@ -85,7 +83,7 @@
       </div>
 
       <details>
-        <summary>Explore the original weather data</summary>
+        <summary>Original weather data</summary>
         <div id="data"></div>
         <button id="download">Download original CSV ↓</button>
       </details>

@@ -1,10 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const icons = {
-  sun: '<circle cx="20" cy="20" r="9" fill="#ffca59"/><path d="M20 2v5m0 26v5M2 20h5m26 0h5M7 7l4 4m18 18 4 4M7 33l4-4m18-18 4-4"/>',
+  sun: '<circle cx="20" cy="20" r="9" fill="var(--sun)"/><path d="M20 2v5m0 26v5M2 20h5m26 0h5M7 7l4 4m18 18 4 4M7 33l4-4m18-18 4-4"/>',
   wind: '<path d="M3 15h15a5 5 0 1 0-5-5M4 21h28a5 5 0 1 0-5-5M8 27h13a5 5 0 1 1-5 5"/>',
   cloud:
-    '<path fill="#d2e6ef" d="M11 25a7 7 0 0 1-1-14 10 10 0 0 1 20 2 6 6 0 1 1 0 12Z"/><path d="M12 30l-2 5m11-5-2 5m11-5-2 5"/>',
-  haze: '<circle fill="#ffcc65" cx="21" cy="15" r="10"/><path d="M2 21h21M8 27h29M4 33h22"/>',
+    '<path fill="var(--distance)" d="M11 25a7 7 0 0 1-1-14 10 10 0 0 1 20 2 6 6 0 1 1 0 12Z"/><path d="M12 30l-2 5m11-5-2 5m11-5-2 5"/>',
+  haze: '<circle fill="var(--sun)" cx="21" cy="15" r="10"/><path d="M2 21h21M8 27h29M4 33h22"/>',
   speed:
     '<path d="M2 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h8a3 3 0 1 1-3 3"/>',
   angle: '<path d="M3 11 21 3l-8 18-2-8Z"/>',
@@ -13,12 +13,7 @@ const icons = {
     '<path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z M9 15q0 3 3 3"/>',
 };
 function icon(name, day = false) {
-  const color = !day
-    ? "currentColor"
-    : ["sun", "haze"].includes(name)
-      ? "#da8623"
-      : "#427e98";
-  return `<svg aria-hidden="true" viewBox="0 0 ${day ? "40 40" : "24 24"}" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="${color}">${icons[name]}</svg>`;
+  return `<svg aria-hidden="true" viewBox="0 0 ${day ? "40 40" : "24 24"}" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="currentColor">${icons[name]}</svg>`;
 }
 const pct = (n) => (n * 100).toFixed(1) + "%";
 const compass = (degrees) =>
@@ -119,22 +114,22 @@ function chart() {
   const grid = [0, 0.25, 0.5, 0.75, 1]
     .map(
       (n) =>
-        `<path stroke="#dce6e8" stroke-dasharray="${n ? "3 4" : "0"}" d="M37 ${y(n)}H${x(10)}"/><text x="29" y="${y(n) + 4}">${n * 100}%</text>`,
+        `<path stroke="var(--line)" stroke-dasharray="${n ? "3 4" : "0"}" d="M37 ${y(n)}H${x(10)}"/><text x="29" y="${y(n) + 4}">${n * 100}%</text>`,
     )
     .join("");
   const marks = values
     .map(
       (v, i) =>
-        `<circle cx="${x(i)}" cy="${y(v)}" r="${i === selected ? 5.5 : 3.2}" fill="${i === selected ? "#007c77" : "white"}" stroke="${i === selected ? "white" : "#007c77"}" stroke-width="2"/><text x="${x(i)}" y="${height - 5}" text-anchor="middle" fill="${selected === i ? "#006a64" : "#586f79"}" font-weight="${selected === i ? 800 : 550}">${i * 10}</text>`,
+        `<circle cx="${x(i)}" cy="${y(v)}" r="${i === selected ? 6 : 3}" fill="${i === selected ? "var(--sun)" : "var(--paper)"}" stroke="${i === selected ? "var(--paper)" : "var(--ridge)"}" stroke-width="2"/><text x="${x(i)}" y="${height - 5}" text-anchor="middle" fill="${selected === i ? "var(--rubric)" : "var(--muted)"}" font-weight="${selected === i ? 700 : 400}">${i * 10}</text>`,
     )
     .join("");
-  const svg = `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" fill="#536e79" font-size="11" text-anchor="end">
-  <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#1ba9a0" stop-opacity=".24"/><stop offset="1" stop-color="#1ba9a0" stop-opacity=".02"/></linearGradient></defs>
+  const svg = `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" fill="var(--muted)" font-size="11" text-anchor="end">
+  <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="var(--distance)" stop-opacity=".46"/><stop offset="1" stop-color="var(--distance)" stop-opacity=".02"/></linearGradient></defs>
   ${grid}<polygon points="37,${y(0)} ${path} ${x(10)},${y(0)}" fill="url(#fill)"/>
-  <path d="M${x(selected)} 9V${y(0)}" stroke="#75aca9" stroke-dasharray="4 3"/>
-  <polyline points="${pts(current.baseline)}" stroke="#db683b" stroke-dasharray="6 4" stroke-width="2.5" fill="none"/>
-  <polyline points="${path}" fill="none" stroke="#007c77" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="${x(selected)}" cy="${y(values[selected])}" r="10" fill="#007c77" fill-opacity=".21"/>${marks}</svg>`;
+  <path d="M${x(selected)} 9V${y(0)}" stroke="var(--rubric)" stroke-dasharray="4 3"/>
+  <polyline points="${pts(current.baseline)}" stroke="var(--rubric)" stroke-dasharray="6 4" stroke-width="2" fill="none"/>
+  <polyline points="${path}" fill="none" stroke="var(--ridge)" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="${x(selected)}" cy="${y(values[selected])}" r="10" fill="var(--sun)" fill-opacity=".24"/>${marks}</svg>`;
   if (!el.firstChild) {
     el.innerHTML = svg;
     values.forEach((_, i) => {
@@ -273,7 +268,7 @@ async function init() {
   $("days").innerHTML = cases
     .map(
       (c) =>
-        `<button class="day" title="${c.name}, ${c.country} · ${c.site[2]} m">${icon(c.icon, true)}<span><b>${c.name}</b><small>${dateText(c.date)} · ${c.label}</small></span></button>`,
+        `<button class="day" title="${c.name}, ${c.country} · ${c.site[2]} m">${icon(c.icon, true)}<span><b>${c.name}</b><small><time datetime="${c.date}">${dateText(c.date)}</time> · ${c.label}</small></span></button>`,
     )
     .join("");
   [...$("days").children].forEach((b, i) => (b.onclick = () => choose(i)));

@@ -2,7 +2,7 @@
 title: Glideator XC Simulator
 emoji: 🪂
 colorFrom: blue
-colorTo: green
+colorTo: red
 sdk: static
 app_file: index.html
 license: mit
@@ -13,7 +13,7 @@ short_description: Change the weather and explore how XC predictions move.
 
 # Glideator XC simulator
 
-Experiment with [Glideator XC](https://huggingface.co/janhelcl/glideator-xc) on four real weather profiles. Choose a day, change one slider and compare the teal curve with the dashed orange baseline. Click a point to change the score threshold. Both curves show model estimates. Neither represents observed flight results.
+Experiment with [Glideator XC](https://huggingface.co/janhelcl/glideator-xc) on four real weather profiles. Choose a day, change one slider and compare the solid blue curve with the dashed red baseline. Click a point to change the score threshold. Both curves show model estimates. Neither represents observed flight results.
 
 | Launch | Date | Original conditions |
 | --- | --- | --- |
@@ -32,4 +32,6 @@ XC50 estimates the chance of at least one recorded flight scoring more than 50 X
 
 The app runs locally in the browser with the original 1.0.0 ONNX weights. All files are served by this static Space. No backend, weather requests, sign-in or GPU required. Run locally with `python -m http.server` from the directory containing index.html.
 
-The app and model use the [MIT license](LICENSE). ONNX Runtime Web 1.22.0 is distributed under [MIT](ort-license.txt). runtime.gz contains its compressed ort-wasm-simd-threaded.wasm. The Manrope font uses the [SIL Open Font License](manrope-license.txt).
+The app and model use the [MIT license](LICENSE). ONNX Runtime Web 1.22.0 is distributed under [MIT](ort-license.txt). runtime.gz contains its compressed ort-wasm-simd-threaded.wasm.
+
+The illustration and signet are from Jan Helcl’s *The Folio Range* (Signal edition). [Fraunces](fonts/fraunces-LICENSE.txt), [DM Sans](fonts/dm-sans-LICENSE.txt) and [DM Mono](fonts/dm-mono-LICENSE.txt) are bundled under the SIL Open Font License.
